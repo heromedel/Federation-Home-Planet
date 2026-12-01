@@ -47,7 +47,8 @@ public class DockT { public static void main(String[] a) throws Exception {
  ini.delete(); appData.delete(); FtlDock.prepareSettings();
  Setup.chk("S: no FTL settings folder at all: nothing is made", !ini.exists() && !appData.exists());
  Setup.chk("Z: the size chosen", FtlDock.size().width == 1600 && FtlDock.size().height == 900);
- Setup.chk("Z: docking is offered only on Windows (here: " + System.getProperty("os.name") + ")", FtlDock.supported() == System.getProperty("os.name").startsWith("Windows"));
+ boolean expected = System.getProperty("os.name").startsWith("Windows") || (System.getProperty("os.name").equals("Linux") && System.getenv("DISPLAY") != null); // Linux with an X11 display too (7.14)
+ Setup.chk("Z: docking is offered on Windows, and on Linux with an X11 display (here: " + System.getProperty("os.name") + ", display " + System.getenv("DISPLAY") + ")", FtlDock.supported() == expected);
  Setup.done();
 }
  static String read(File f) throws IOException { return new String(SafeFiles.read(f), "UTF-8"); }
