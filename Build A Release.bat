@@ -97,8 +97,10 @@ copy /y "LICENSE" "%DOCS%\LICENSE.txt" >nul 2>&1
 copy /y "User-Manual.txt" "%DOCS%\User-Manual.txt" >nul 2>&1
 copy /y "User-Manual.html" "%DOCS%\User-Manual.html" >nul 2>&1
 copy /y "changes.txt" "%DOCS%\changes.txt" >nul 2>&1
+rem the path goes in an environment variable, not into the command's quotes: a folder name with an apostrophe can't break it
+set "CREDITS_TXT=%DOCS%\CREDITS.txt"
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$t = Get-Content -Raw -Encoding UTF8 'CREDITS.md'; $t = $t -replace '(?m)^#+ ', '' -replace '\*\*', '' -replace '`', ''; Set-Content -Encoding UTF8 -Path '%DOCS%\CREDITS.txt' -Value $t"
+  "$t = Get-Content -Raw -Encoding UTF8 'CREDITS.md'; $t = $t -replace '(?m)^#+ ', '' -replace '\*\*', '' -replace '`', ''; Set-Content -Encoding UTF8 -LiteralPath $env:CREDITS_TXT -Value $t"
 for %%f in (README.txt User-Manual.txt User-Manual.html changes.txt LICENSE.txt CREDITS.txt) do if not exist "%DOCS%\%%f" ( echo %%f couldn't be put into the release. & exit /b 1 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%Release Zip.ps1" "%POUT%" "%POUT%.zip"
 if not exist "%POUT%.zip" ( echo The zip couldn't be made: see the message above. The folder is ready in "Release\%PNAME%". & exit /b 1 )
