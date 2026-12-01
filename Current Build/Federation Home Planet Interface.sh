@@ -4,7 +4,7 @@
 # folder up, in tools/), JAVA_HOME, then the PATH. With none, it offers to get one: unpacked into java/ beside the station,
 # since SteamOS keeps its system files locked and has no Java of its own (7.13).
 # A zip made on Windows doesn't mark this file as runnable: the first time, run it with  sh "Federation Home Planet Interface.sh"
-# The station's own messages go in its log files (logs/).
+# The station's own messages go in its log files (logs/); what Java itself says on starting, in logs/interface.log (7.15).
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$HERE" || exit 1
@@ -25,9 +25,27 @@ findjava() {
 	JAVA=$(command -v java 2>/dev/null)
 }
 
-# ---- open: the station on its own, this script done (nothing waits on a terminal) ----
+failed() { echo; printf "   Press Enter to close. "; read -r _; exit 1; }
+
+# ---- tell: a message in the terminal, or (opened from the file manager) in a window ----
+tell() {
+	if [ -t 1 ]; then echo; echo "$1"; return; fi
+	if command -v kdialog >/dev/null 2>&1; then kdialog --error "$1"
+	elif command -v zenity >/dev/null 2>&1; then zenity --error --text="$1"
+	fi
+}
+
+# ---- open: the station on its own, this script done (nothing waits on a terminal); a start that fails says so ----
 open() {
-	nohup "$JAVA" -jar "$HERE/Federation Home Planet.jar" "$@" >/dev/null 2>&1 &
+	mkdir -p "$HERE/logs"
+	nohup "$JAVA" -jar "$HERE/Federation Home Planet.jar" "$@" >"$HERE/logs/interface.log" 2>&1 &
+	pid=$!
+	sleep 5
+	if ! kill -0 "$pid" 2>/dev/null && ! wait "$pid"; then
+		tell "The Home Planet Station could not start: Java stopped. What it said is in \"$HERE/logs/interface.log\"."
+		[ -t 1 ] && failed
+		exit 1
+	fi
 	exit 0
 }
 
@@ -45,14 +63,9 @@ if [ ! -t 0 ] && [ -z "$HP_IN_TERMINAL" ]; then
 			esac
 		fi
 	done
-	msg="The Home Planet Station could not find Java. Run \"Federation Home Planet Interface.sh\" from a terminal to get one."
-	if command -v kdialog >/dev/null 2>&1; then kdialog --error "$msg"
-	elif command -v zenity >/dev/null 2>&1; then zenity --error --text="$msg"
-	fi
+	tell "The Home Planet Station could not find Java. Run \"Federation Home Planet Interface.sh\" from a terminal to get one."
 	exit 1
 fi
-
-failed() { echo; printf "   Press Enter to close. "; read -r _; exit 1; }
 
 clear 2>/dev/null
 echo "=========================================================="

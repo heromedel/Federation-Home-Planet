@@ -206,7 +206,8 @@ For example:
 - `Build The Federation Home Planet Station.bat`: the Windows build (downloads a JDK and Maven into `tools\` once; the jar goes to
   `Current Build\`).
 - `Current Build/Federation Home Planet Interface.sh` (7.13): the Linux Interface (the Steam Deck's Desktop Mode included), the
-  .bat's twin: it finds Java or downloads a portable one into `java/` (SteamOS has none and keeps its system locked). Kept with
+  .bat's twin: it finds Java or downloads a portable one into `java/` (SteamOS has none and keeps its system locked); Java's
+  own output goes to `logs/interface.log`, and a start that fails says so (7.15). Kept with
   Unix line endings (`.gitattributes`). Steam's other libraries (an SD card, a second drive) come from `core/SteamLibraries`,
   links and folders open through `core/Links` (xdg-open where Java can't). Docking FTL on Linux (7.14) is `core/X11Windows`,
   the same window calls `FtlDock.WindowCalls` names, made with X11's own; not under Wayland, and the attached way stays Windows'.

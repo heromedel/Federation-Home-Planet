@@ -239,18 +239,36 @@ final class X11Windows implements FtlDock.WindowCalls {
 		}
 		return null;
 	}
-	/** Borderless: the window manager asked, through _MOTIF_WM_HINTS, to leave its frame off. */
-	public synchronized void adopt(Object w) { decorations(id(w), false); }
+	/**
+	 * Borderless (the window manager asked, through _MOTIF_WM_HINTS, to leave its frame off), and free to be smaller than
+	 * FTL's own 1280x720: the Linux FTL asks never to be (its WM_NORMAL_HINTS), which on the Steam Deck's 1280x800 screen
+	 * leaves no room for the station around it. FTL draws itself to any size; its limits come back with release().
+	 */
+	public synchronized void adopt(Object w) {
+		NativeLong h = id(w);
+		decorations(h, false);
+		long[] hints = longs(h, atom("WM_NORMAL_HINTS"), atom("WM_SIZE_HINTS"));
+		if (hints == null || hints.length < SIZE_HINTS || (hints[0] & (MIN_SIZE | ASPECT)) == 0) return;
+		limits.put(h.longValue(), hints);
+		long[] free = hints.clone();
+		free[0] &= ~(MIN_SIZE | ASPECT);
+		put(h, atom("WM_NORMAL_HINTS"), atom("WM_SIZE_HINTS"), free);
+	}
+	/** WM_SIZE_HINTS: 18 values, the flags first; the minimum size at 5 and 6. */
+	private static final int SIZE_HINTS = 18, MIN_SIZE = 1 << 4, ASPECT = 1 << 7;
+	/** The size limits FTL's windows came with, by window, while docked. */
+	private final java.util.Map<Long, long[]> limits = new java.util.HashMap<Long, long[]>();
 	private void decorations(NativeLong w, boolean on) {
-		Memory hints = new Memory(5L * Native.LONG_SIZE); // flags, functions, decorations, input mode, status
-		hints.clear();
-		setLong(hints, 0, 2); // MWM_HINTS_DECORATIONS
-		setLong(hints, 2, on ? 1 : 0);
 		NativeLong motif = atom("_MOTIF_WM_HINTS");
-		Xlib.I.XChangeProperty(d, w, motif, motif, 32, PROP_MODE_REPLACE, hints, 5);
+		put(w, motif, motif, new long[] {2, 0, on ? 1 : 0, 0, 0}); // flags (MWM_HINTS_DECORATIONS), functions, decorations, input mode, status
+	}
+	/** A 32-bit property written (X11 holds its values as C longs). */
+	private void put(NativeLong w, NativeLong prop, NativeLong type, long[] values) {
+		Memory m = new Memory(Math.max(1, values.length) * (long) Native.LONG_SIZE);
+		for (int i = 0; i < values.length; i++) { if (Native.LONG_SIZE == 8) m.setLong(i * 8L, values[i]); else m.setInt(i * 4L, (int) values[i]); }
+		Xlib.I.XChangeProperty(d, w, prop, type, 32, PROP_MODE_REPLACE, m, values.length);
 		Xlib.I.XFlush(d);
 	}
-	private static void setLong(Memory m, int i, long v) { if (Native.LONG_SIZE == 8) m.setLong(i * 8L, v); else m.setInt(i * 4L, (int) v); }
 	public synchronized Rectangle bounds(Object w) {
 		Attributes a = attributes(id(w));
 		if (a == null) return new Rectangle();
@@ -298,12 +316,17 @@ final class X11Windows implements FtlDock.WindowCalls {
 	public String own(Object w, java.awt.Window station) {
 		throw new UnsupportedOperationException("the attached way is Windows' own");
 	}
-	/** Its frame back, centred on its screen at its own size, shown and active. */
+	/** Its frame and size limits back, centred on its screen at its own size (no smaller than its limits allow), shown and active. */
 	public synchronized String release(Object w, boolean attached) {
 		NativeLong h = id(w);
+		long[] own = limits.remove(h.longValue());
 		if (!alive(w)) return "FTL's window is gone";
 		decorations(h, true);
 		Rectangle r = bounds(w), screen = screenOf(w);
+		if (own != null) {
+			put(h, atom("WM_NORMAL_HINTS"), atom("WM_SIZE_HINTS"), own);
+			if ((own[0] & MIN_SIZE) != 0) r.setSize(Math.max(r.width, (int) own[5]), Math.max(r.height, (int) own[6]));
+		}
 		int x = screen == null ? r.x : screen.x + Math.max(0, (screen.width - r.width) / 2), y = screen == null ? r.y : screen.y + Math.max(0, (screen.height - r.height) / 2);
 		Xlib.I.XMapWindow(d, h);
 		Xlib.I.XMoveResizeWindow(d, h, x, y, r.width, r.height);
