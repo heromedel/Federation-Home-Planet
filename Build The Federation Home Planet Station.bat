@@ -78,12 +78,33 @@ echo    THE FEDERATION HOME PLANET STATION
 echo    Construction Yard: new construction plans
 if defined PLANS echo    Construction plans on hand: %PLANS%
 echo ==========================================================
+call :prune
 call :construct
 if defined BUILT ( call :launch & exit /b 0 )
 call :restore
 echo.
 pause
 exit /b 1
+
+rem ---- :prune: the update writes main's files but takes away only those an earlier update installed, so a source ----
+rem file main no longer has (7.00 removed and renamed some) would be left to break the build: update-manifest.txt lists
+rem every file of main, and any file in src\ it doesn't name goes, kept in update-backup\files so :restore can bring it back
+:prune
+if not exist "update-manifest.txt" exit /b 0
+if not exist "src" exit /b 0
+setlocal EnableDelayedExpansion
+set "BASE=%CD%\"
+for /r "src" %%f in (*) do (
+	set "REL=%%f"
+	set "REL=!REL:%BASE%=!"
+	findstr /x /l /i /c:"!REL:\=/!" "update-manifest.txt" >nul || (
+		for %%k in ("update-backup\files\!REL!") do if not exist "%%~dpk" mkdir "%%~dpk"
+		copy /y "%%f" "update-backup\files\!REL!" >nul && del /f /q "%%f"
+		echo Old construction plan taken away: !REL!
+	)
+)
+endlocal
+exit /b 0
 
 rem ---- :restore: puts back the files the update replaced, and takes away the ones it added ----
 :restore
