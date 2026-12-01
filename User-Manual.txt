@@ -1,5 +1,5 @@
 THE HOME PLANET STATION
-User Manual, version 7.12
+User Manual, version 7.22
 Issued by The Federation Home Planet
 
 To see which version of the station you have, open SETTINGS and choose the
@@ -67,11 +67,11 @@ closed altogether. The station will tell you whenever that matters.
 What you need
 -------------
 
-You need FTL: Faster Than Light 1.6 (Steam, GOG or Humble) on Windows, and
-Java 8 or newer. If Java is missing, the station offers to fetch it for you.
-Slipstream Mod Manager is optional. It is only needed to fly ships you have
-retrofitted, remodeled or designed yourself, and the station can download it
-for you as well.
+You need FTL: Faster Than Light 1.6 (Steam, GOG or Humble) on Windows or on
+Linux, the Steam Deck included, and Java 8 or newer. If Java is missing, the
+station offers to fetch it for you. Slipstream Mod Manager is optional. It is
+only needed to fly ships you have retrofitted, remodeled or designed yourself,
+and the station can download it for you as well.
 
 Before the first start
 ----------------------
@@ -114,6 +114,13 @@ picks up where it left off the next time you start the station.
 
 If you would rather install Java yourself, the station uses Eclipse Temurin,
 which you can download free from adoptium.net.
+
+On Linux, the Steam Deck's Desktop Mode included, open a terminal in the
+station's Linux folder and type sh "Federation Home Planet Interface.sh". The
+first time it has to be started this way, because a zip made on Windows does
+not mark the file as runnable. If no Java can be found, it offers to download
+one just for the station, into a folder named "java" in the Linux folder.
+Nothing is installed, and deleting that folder removes it again.
 
 The first start
 ---------------
@@ -739,9 +746,12 @@ way, or in SETTINGS on the General tab.
 [10] PLAYING FTL DOCKED
 ==============================================================================
 
-On Windows, FTL can be played inside the station's own window, with your
-inbox, reputation and the station's buttons still around it. This is still an
-experimental feature.
+On Windows, and on Linux desktops that run X11 programs (Wayland desktops with
+XWayland included, as the Steam Deck's Desktop Mode is), FTL can be played
+inside the station's own window, with your inbox, reputation and the station's
+buttons still around it. This is still an experimental feature. Where it is
+not available, the option in Settings is greyed out, with the reason beside
+it.
 
 Turning it on
 -------------
@@ -779,6 +789,17 @@ option off. LAUNCH FTL still starts FTL in a window of its own, so if you want
 it full screen when launched that way, tick "Undocked launches: set FTL's
 Fullscreen to" under Launching in Settings and choose how. You can set
 vertical sync there too.
+
+On the Steam Deck's Gaming Mode
+-------------------------------
+
+Gaming Mode shows only one window at a time, so there FTL always docks inside
+the station's own window. The station starts FTL itself instead of through
+Steam, and the list in Settings that chooses how FTL docks is greyed out, with
+a note saying why. In Gaming Mode the station also asks before it opens a
+folder or a web page, and tells you how to come back. On Linux, while FTL is
+docked this way, the keyboard goes to whichever of the two the mouse pointer
+is over.
 
 
 ==============================================================================
@@ -916,10 +937,11 @@ General
 -------
 
 Under Commander is your name for Long Range Comm. Under Launching you choose
-whether to launch FTL through Steam. On Windows you also find the options for
-playing FTL docked (section [10]) and for launching FTL with DirectX, which
-may help it load faster. The last option there sets whether FTL starts full
-screen when launched on its own.
+whether to launch FTL through Steam. You also find the option for playing FTL
+docked (section [10]), greyed out with the reason where it is not available,
+and on Windows the option for launching FTL with DirectX, which may help it
+load faster. The last option there sets whether FTL starts full screen when
+launched on its own.
 
 Under Station, Borderless full screen lets the station fill your screen with
 no title bar. F11 or Alt+Enter switches it at any time. You can also turn the
