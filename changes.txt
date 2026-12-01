@@ -89,3 +89,5 @@ Major changes by version
         The Federation Home Planet Station.sh), and Check for Updates rebuilds with it, putting the old files back if it fails.
   7.20: Crew in the Cargo Hold are known by their own number on the station's records: two crew members alike in every way
         no longer both stay out of reach while one of them is in the infirmary.
+  7.21: A save with a ship that has no shields room nearby (a Captain's Edition station, FTL's own Zoltan peace envoy, or a
+        ship designed without shields) is read and written the way FTL keeps it, instead of becoming unreadable.

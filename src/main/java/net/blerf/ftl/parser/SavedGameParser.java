@@ -1,7 +1,9 @@
 /*
  * This file comes from Vhati's FTL Profile Editor (GPL-2.0) and was modified for Federation Home Planet:
  * readCrewMember made public (the Cargo Hold keeps its crew in its own xml, 5.84); readSavedGame reads any InputStream
- * (a save's bytes in memory, 6.87); CrewState carries the station's id for a crew member (fhpId, 7.20: never in FTL's bytes).
+ * (a save's bytes in memory, 6.87); the shields info is read and written only for a ship whose blueprint lists a shields
+ * system (a Captain's Edition station has none, and its save has no such block, 7.14); CrewState carries the station's id
+ * for a crew member (fhpId, 7.20: never in FTL's bytes).
  */
 // Variables with unknown meanings are named with greek letters.
 // Classes for unknown objects are named after deities.
@@ -588,8 +590,7 @@ public class SavedGameParser extends Parser {
 				shipState.addExtendedSystemInfo( batteryInfo );
 			}
 
-			// The shields info always exists, even if the shields system doesn't.
-			if ( true ) {
+			if ( hasShieldsInfo( shipBlueprint ) ) {
 				ShieldsInfo shieldsInfo = new ShieldsInfo();
 
 				shieldsInfo.setShieldLayers( readInt( in ) );
@@ -705,6 +706,14 @@ public class SavedGameParser extends Parser {
 		return shipState;
 	}
 
+	/**
+	 * Whether a ship's save holds the shields info block. FTL writes it for every ship whose blueprint lists a shields
+	 * system, even one that starts switched off (a Captain's Edition station lists none, and has no block).
+	 */
+	private static boolean hasShieldsInfo( ShipBlueprint shipBlueprint ) {
+		return shipBlueprint.getSystemList().getShieldRoom() != null;
+	}
+
 	public void writeShip( OutputStream out, ShipState shipState, int fileFormat ) throws IOException {
 		String shipBlueprintId = shipState.getShipBlueprintId();
 
@@ -801,7 +810,7 @@ public class SavedGameParser extends Parser {
 				writeInt( out, batteryInfo.getDischargeTicks() );
 			}
 
-			if ( true ) {
+			if ( hasShieldsInfo( shipBlueprint ) ) {
 				ShieldsInfo shieldsInfo = shipState.getExtendedSystemInfo( ShieldsInfo.class );
 				// This should not be null.
 				writeInt( out, shieldsInfo.getShieldLayers() );
