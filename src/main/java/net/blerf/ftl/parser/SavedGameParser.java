@@ -1,7 +1,7 @@
 /*
  * This file comes from Vhati's FTL Profile Editor (GPL-2.0) and was modified for Federation Home Planet:
  * readCrewMember made public (the Cargo Hold keeps its crew in its own xml, 5.84); readSavedGame reads any InputStream
- * (a save's bytes in memory, 6.87).
+ * (a save's bytes in memory, 6.87); CrewState carries the station's id for a crew member (fhpId, 7.20: never in FTL's bytes).
  */
 // Variables with unknown meanings are named with greek letters.
 // Classes for unknown objects are named after deities.
@@ -3779,6 +3779,12 @@ public class SavedGameParser extends Parser {
 		private int lockdownRechargeTicks = 0;
 		private int lockdownRechargeTicksGoal = 0;
 		private int unknownOmega = 0;
+		/**
+		 * Federation Home Planet's id for this crew member (its crew register's), or -1 unknown (7.20). The station's own
+		 * files keep it; FTL's save has no place for it, so it is never read or written with FTL's bytes, and a copy
+		 * (the copy constructor) starts without it: a copy is someone the station has yet to recognise.
+		 */
+		private int fhpId = -1;
 
 
 		/**
@@ -3899,6 +3905,8 @@ public class SavedGameParser extends Parser {
 
 
 		public void setName( String s ) { name = s; }
+		public void setFhpId( int id ) { fhpId = id; }
+		public int getFhpId() { return fhpId; }
 		public String getName() { return name; }
 
 		public void setRace( CrewType race ) { this.race = race; }

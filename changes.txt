@@ -87,3 +87,5 @@ Major changes by version
         station asks before opening a folder or a page, and says how to come back.
   7.19: The Linux starter is in a Linux folder of its own. From the source, Linux has its own Construction Yard (Linux/Build
         The Federation Home Planet Station.sh), and Check for Updates rebuilds with it, putting the old files back if it fails.
+  7.20: Crew in the Cargo Hold are known by their own number on the station's records: two crew members alike in every way
+        no longer both stay out of reach while one of them is in the infirmary.
