@@ -380,11 +380,11 @@ public final class CrewRegister {
 	 * The crew files and the register in one note, with the Cargo Hold's file when the ids it gives its crew changed
 	 * ({@code hold}, 7.20): written only if the hold is still as it was read, else its ids wait for the next look.
 	 */
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.Copy hold) throws IOException {
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold) throws IOException {
 		try { write(v, members, histLen, masterLen, arrivedUsed, hold, true); }
 		catch (Vault.StaleException e) { write(v, members, histLen, masterLen, arrivedUsed, hold, false); }
 	}
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.Copy hold, boolean withHold) throws IOException {
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold, boolean withHold) throws IOException {
 		Map<Integer, File> have = crewFiles(v);
 		Vault.Transaction tx = v.begin("CREW_REGISTER");
 		for (Member m : members) {
@@ -397,7 +397,7 @@ public final class CrewRegister {
 		File rf = registerFile(v);
 		if (!rf.isFile() || !java.util.Arrays.equals(SafeFiles.read(rf), reg)) tx.put(rf, reg);
 		for (File f : arrivedUsed) tx.delete(f);
-		if (hold != null && withHold) tx.put(v.storageEntry(), hold.save, hold.hash);
+		if (hold != null && withHold) tx.put(hold.hold, hold.hash);
 		tx.commit();
 	}
 	/**
@@ -410,7 +410,7 @@ public final class CrewRegister {
 		catch (Throwable t) { log.warn("The crew register could not take stock: {}", t.toString()); }
 	}
 	private static void sweepNow(Vault v) throws IOException {
-		Vault.Copy[] holdCopy = new Vault.Copy[1];
+		Vault.HoldCopy[] holdCopy = new Vault.HoldCopy[1];
 		List<Found> found = findAll(v, holdCopy);
 		if (found == null) return;
 		boolean fresh = !registerFile(v).isFile();
@@ -540,7 +540,7 @@ public final class CrewRegister {
 	private static int nextId(List<Member> members) { int n = 1; for (Member m : members) n = Math.max(n, m.id + 1); return n; }
 
 	/** Everyone, everywhere; null if any place couldn't be read just now. */
-	private static List<Found> findAll(Vault v, Vault.Copy[] holdCopy) {
+	private static List<Found> findAll(Vault v, Vault.HoldCopy[] holdCopy) {
 		List<Found> out = new ArrayList<Found>();
 		Ship b = v.boarded();
 		List<Ship> ships = new ArrayList<Ship>();
@@ -558,11 +558,10 @@ public final class CrewRegister {
 		}
 		Ship hold = v.storageEntry();
 		if (hold != null && v.fileOf(hold).isFile()) {
-			Vault.Copy hc; // a copy of its own, fingerprinted, so the ids given its crew can be written back safely
-			try { hc = v.readCopy(hold); } catch (IOException e) { return null; } // unreadable now (being saved): nothing changes this look
-			if (hc.save == null || hc.save.getPlayerShip() == null) return null;
+			Vault.HoldCopy hc; // a copy of its own, fingerprinted, so the ids given its crew can be written back safely
+			try { hc = v.readHold(); } catch (IOException e) { return null; } // unreadable now (being saved): nothing changes this look
 			holdCopy[0] = hc;
-			for (CrewState c : homeplanet.parser.SaveHelper.getOwnCrew(hc.save.getPlayerShip())) { Found x = found(c, "hold", "in the Cargo Hold"); x.crew = c; x.id = c.getFhpId(); out.add(x); }
+			for (CrewState c : hc.hold.ownCrew()) { Found x = found(c, "hold", "in the Cargo Hold"); x.crew = c; x.id = c.getFhpId(); out.add(x); }
 		}
 		Properties asg; // the file as it stands, without Expeditions' lock: never taken while taking stock
 		try { asg = homeplanet.parser.Expeditions.asIs(v); } catch (IOException e) { return null; }
@@ -752,17 +751,20 @@ public final class CrewRegister {
 			return m.name;
 		}
 		String was = savedName(m), now = homeplanet.model.Rank.promoted(was, r);
-		Vault.Copy c = v.readCopy(s);
+		boolean inHold = m.place.equals("hold");
+		Vault.HoldCopy hc = inHold ? v.readHold() : null;
+		Vault.Copy c = inHold ? null : v.readCopy(s);
 		CrewState who = null; // the one the register knows: name, looks and service record
-		for (CrewState x : homeplanet.parser.SaveHelper.getOwnCrew(c.save.getPlayerShip())) {
+		for (CrewState x : inHold ? hc.hold.ownCrew() : homeplanet.parser.SaveHelper.getOwnCrew(c.save.getPlayerShip())) {
 			Found f = found(x, m.place, m.where);
 			if (x.getName().equals(was) && score(f, m) > 0 && (m.record.isEmpty() || f.record.equals(m.record))) { who = x; break; }
 		}
 		if (who == null) throw new IOException(was + " could not be found " + m.where + " just now; nothing was changed.");
 		boolean worn = m.name.equals(now); // promoted on the record while away: this only puts it in her save
 		who.setName(now);
-		v.begin().put(s, c.save, c.hash).commit();
-		homeplanet.core.StationLog.entry("RENAME CREW", was + " -> " + now + "  (" + (m.place.equals("hold") ? HOLD_NAME : s.name) + (worn ? "; on the record already" : "") + ")", null,
+		if (inHold) v.begin().put(hc.hold, hc.hash).commit();
+		else v.begin().put(s, c.save, c.hash).commit();
+		homeplanet.core.StationLog.entry("RENAME CREW", was + " -> " + now + "  (" + (inHold ? HOLD_NAME : s.name) + (worn ? "; on the record already" : "") + ")", null,
 				homeplanet.core.Event.of("RENAME_CREW").put("what", "renamed").put("from", was).put("to", now).put("crew_id", m.id).put("race", m.race).put("place", m.place).put("ship_name", m.place.equals("hold") ? null : s.name).put("ship_id", m.place.equals("hold") ? null : s.id).put("on_record", worn ? "true" : null));
 		sweep(v); // the register sees the new name: "Promoted to ..." (none if their record already wore it)
 		return now;
@@ -981,7 +983,7 @@ public final class CrewRegister {
 	/** The station log's form of every station entry (for the harness, which holds it against the old station log). */
 	public static String stationText(Vault v) { return stationText(v, text(homeplanet.core.EventLog.file(v))); }
 
-	private static final String HOLD_NAME = "Spacedock Storage";
+	private static final String HOLD_NAME = Hold.NAME;
 	private static final java.util.regex.Pattern RENAME = java.util.regex.Pattern.compile("^\\S+ \\S+  RENAME  (.+?) -> (.+?)  \\(([0-9a-f]+)\\)\\s*$");
 
 	/**

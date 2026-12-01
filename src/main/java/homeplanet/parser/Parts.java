@@ -191,23 +191,21 @@ public final class Parts {
 	public static synchronized void buy(Vault v, Listing l) throws IOException {
 		Properties p = read(v);
 		if (!"true".equals(p.getProperty(l.index + ".open"))) throw new IOException("It has already been sold");
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		int have = c.save.getPlayerShip().getScrapAmt();
-		if (have < l.price) throw new IOException("The Cargo Hold holds " + have + " scrap; " + (l.salvage() ? "it costs " : "the part costs ") + l.price);
-		c.save.getPlayerShip().setScrapAmt(have - l.price);
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold h = c.hold;
+		if (h.scrap < l.price) throw new IOException("The Cargo Hold holds " + h.scrap + " scrap; " + (l.salvage() ? "it costs " : "the part costs ") + l.price);
+		h.scrap -= l.price;
 		if (l.salvage()) {
-			net.blerf.ftl.parser.SavedGameParser.ShipState h = c.save.getPlayerShip();
-			boolean added = ITEM.equals(l.kind) ? SaveHelper.addItem(h, l.id) : SaveHelper.addSupply(h, l.kind, l.count);
+			boolean added = ITEM.equals(l.kind) ? h.addItem(l.id) : h.addSupply(l.kind, l.count);
 			if (!added) throw new IOException("The Junkyard's file names salvage the station doesn't know (" + l.kind + " " + l.id + "): nothing was spent");
 			p.setProperty(l.index + ".open", "false");
-			v.begin().put(st, c.save, c.hash).put(file(v), bytes(v, p)).commit(); // paid and sold in one note (6.87)
+			v.begin().put(h, c.hash).put(file(v), bytes(v, p)).commit(); // paid and sold in one note (6.87)
 			StationLog.entry("BUY", l.title() + ", salvage from the Junkyard, for " + l.price + " scrap from the Cargo Hold", null,
 					Event.of("BUY").put("what", "salvage").put("item", l.id).put("title", l.title()).put("price", l.price).put("from", "hold").put("to", "hold"));
 			return;
 		}
 		p.setProperty(l.index + ".open", "false");
-		Vault.Transaction tx = v.begin().put(st, c.save, c.hash).put(file(v), bytes(v, p)); // paid, stored and sold in one note (6.87)
+		Vault.Transaction tx = v.begin().put(h, c.hash).put(file(v), bytes(v, p)); // paid, stored and sold in one note (6.87)
 		homeplanet.vault.StoredSystems.add(tx, v, java.util.Collections.singletonList(homeplanet.vault.StoredSystems.line(l.id, l.level, l.broken)));
 		tx.commit();
 		ThirdFleet.partBought(v); // the Third Fleet Commander needn't point the way to them
@@ -223,14 +221,12 @@ public final class Parts {
 	/** A search for more parts: SEARCH_COST scrap from the Cargo Hold, and a new set of parts and salvage (never the derelicts). */
 	public static synchronized void search(Vault v) throws IOException {
 		if (!canSearch(v)) throw new IOException("The Junkyard was searched only a few days ago");
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		int have = c.save.getPlayerShip().getScrapAmt();
-		if (have < SEARCH_COST) throw new IOException("The Cargo Hold holds " + have + " scrap; a search costs " + SEARCH_COST);
-		c.save.getPlayerShip().setScrapAmt(have - SEARCH_COST);
+		Vault.HoldCopy c = v.readHold();
+		if (c.hold.scrap < SEARCH_COST) throw new IOException("The Cargo Hold holds " + c.hold.scrap + " scrap; a search costs " + SEARCH_COST);
+		c.hold.scrap -= SEARCH_COST;
 		Properties p = rolled(v, new Random());
 		p.setProperty("searchedAt", Integer.toString(v.beaconsSeen()));
-		v.begin().put(st, c.save, c.hash).put(file(v), bytes(v, p)).commit(); // paid and searched in one note (6.87)
+		v.begin().put(c.hold, c.hash).put(file(v), bytes(v, p)).commit(); // paid and searched in one note (6.87)
 		StationLog.entry("BUY", "Searched the Junkyard for more parts, for " + SEARCH_COST + " scrap from the Cargo Hold", null,
 				Event.of("BUY").put("what", "search").put("parts", Store.num(p, "count", 0)).put("price", SEARCH_COST).put("from", "hold").put("to", "junkyard"));
 	}

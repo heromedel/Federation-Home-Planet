@@ -80,6 +80,12 @@ public final class Hold {
 		else return false;
 		return true;
 	}
+	/** The crew who are the fleet's own (as a ship's are counted: not a boarding drone, not someone else's). */
+	public List<CrewState> ownCrew() {
+		List<CrewState> out = new ArrayList<CrewState>();
+		for (CrewState c : crew) if (SaveHelper.isOwnCrew(c)) out.add(c);
+		return out;
+	}
 	/** A crew member comes to the hold. */
 	public void takeIn(CrewState c) { crew.add(c); }
 	/** Takes scrap, or throws with how much there is. */
@@ -92,7 +98,7 @@ public final class Hold {
 		List<String> out = new ArrayList<String>(weapons);
 		for (Drone d : drones) out.add(d.id);
 		out.addAll(augments);
-		out.addAll(cargo);
+		for (String c : cargo) if (!SaveHelper.overCapacity(c)) out.add(c); // as a ship's are counted
 		return out;
 	}
 

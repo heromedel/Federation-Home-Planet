@@ -51,7 +51,7 @@ public final class AwayCrew {
 	public static List<CrewState> holdCrew(Vault v) throws IOException {
 		List<CrewState> out = new ArrayList<CrewState>();
 		Set<String> laidUp = laidUpKeys(v);
-		for (CrewState c : SaveHelper.getOwnCrew(v.readCopy(v.storage()).save.getPlayerShip())) if (!isLaidUp(laidUp, c)) out.add(c);
+		for (CrewState c : v.readHold().hold.ownCrew()) if (!isLaidUp(laidUp, c)) out.add(c);
 		return out;
 	}
 	private static String key(CrewState c) { return c.getName() + "/" + (c.getRace() == null ? "human" : c.getRace().getId()); }
@@ -165,10 +165,9 @@ public final class AwayCrew {
 		Random rng = new Random();
 		try {
 			// the Cargo Hold: the infirmary, and the station's medbay
-			Ship st = v.storage();
-			Vault.Copy c = v.readCopy(st);
+			Vault.HoldCopy c = v.readHold();
 			boolean changed = false;
-			for (CrewState x : c.save.getPlayerShip().getCrewList()) {
+			for (CrewState x : c.hold.crew) {
 				if (x.getRace() == null || !SaveHelper.hasBody(x)) continue;
 				int max = x.getRace().getMaxHealth();
 				Patient mine = null;
@@ -180,7 +179,7 @@ public final class AwayCrew {
 					}
 				} else changed |= tend(x, "hold", now, p, q);
 			}
-			if (changed) v.begin().put(st, c.save, c.hash).commit();
+			if (changed) v.begin().put(c.hold, c.hash).commit();
 			// the docked ships: the medbay alone
 			for (Ship d : v.docked()) {
 				net.blerf.ftl.parser.SavedGameParser.SavedGameState seen = d.save();
@@ -361,10 +360,9 @@ public final class AwayCrew {
 		String state = p.getProperty(c.index + ".state", "");
 		if (!state.equals("asked") && !state.equals("reminded")) throw new IOException(c.name + "'s ransom is no longer asked");
 		if (v.beaconsSeen() > c.until) throw new IOException("The offer for " + c.name + " has run out");
-		Ship st = v.storage();
-		Vault.Copy cp = v.readCopy(st);
-		ShipState hold = cp.save.getPlayerShip();
-		if (hold.getScrapAmt() < c.ransom) throw new IOException("The Cargo Hold holds " + hold.getScrapAmt() + " scrap; the ransom is " + c.ransom);
+		Vault.HoldCopy cp = v.readHold();
+		homeplanet.vault.Hold hold = cp.hold;
+		if (hold.scrap < c.ransom) throw new IOException("The Cargo Hold holds " + hold.scrap + " scrap; the ransom is " + c.ransom);
 		CrewState back = kept(p, c.index);
 		if (back == null) { // a captive from before their record was kept
 			back = Commission.volunteer(c.race, new Random());
@@ -373,10 +371,10 @@ public final class AwayCrew {
 			back.setMale(c.male);
 		}
 		back.setHealth(back.getRace().getMaxHealth()); // shaken, but whole
-		SaveHelper.takeIn(hold, back, "The Cargo Hold has no room for another crew member");
-		hold.setScrapAmt(hold.getScrapAmt() - c.ransom);
+		hold.takeIn(back);
+		hold.scrap -= c.ransom;
 		p.setProperty(c.index + ".state", "ransomed");
-		v.begin().put(st, cp.save, cp.hash).put(captivesFile(v), propsBytes(p, CAPTIVES_NOTE)).commit(); // paid and marked together: never twice
+		v.begin().put(hold, cp.hash).put(captivesFile(v), propsBytes(p, CAPTIVES_NOTE)).commit(); // paid and marked together: never twice
 		StationLog.entry("EXPEDITION", c.name + " ransomed from " + c.captors + " for " + c.ransom + " scrap, back in the Cargo Hold", null,
 				homeplanet.core.Event.of("EXPEDITION").put("what", "ransomed").put("crew", c.name).put("race", c.race).put("captors", c.captors).put("ransom", c.ransom).put("to", "hold"));
 		homeplanet.vault.Reputation.ransomed(v, c.name); // +2: brought home
@@ -400,10 +398,11 @@ public final class AwayCrew {
 	public static int fleetCrew(Vault v) {
 		int n = 0;
 		for (Ship s : v.all()) {
+			if (s.isStorage()) continue; // the hold's, below
 			net.blerf.ftl.parser.SavedGameParser.SavedGameState g = s.save();
 			if (g != null) n += SaveHelper.getOwnCrew(g.getPlayerShip()).size();
 		}
-		try { if (!v.all().contains(v.storage())) n += SaveHelper.getOwnCrew(v.readCopy(v.storage()).save.getPlayerShip()).size(); } catch (IOException e) { }
+		try { homeplanet.vault.Hold h = v.hold(); if (h != null) n += h.ownCrew().size(); } catch (IOException e) { }
 		for (Expeditions.Away a : Expeditions.away(v)) n += a.crew.size();
 		return n;
 	}
@@ -438,19 +437,18 @@ public final class AwayCrew {
 	/** Posts for crew: pays (if it costs), rolls whether anyone answers, and brings them to the Cargo Hold. Returns them, or null. */
 	public static synchronized CrewState hire(Vault v, Random rng) throws IOException {
 		int have = fleetCrew(v), cost = hireCost(have), rep = promiseRep(v);
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState hold = c.save.getPlayerShip();
-		if (hold.getScrapAmt() < cost) throw new IOException("The Cargo Hold holds " + hold.getScrapAmt() + " scrap; posting costs " + cost);
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold hold = c.hold;
+		if (hold.scrap < cost) throw new IOException("The Cargo Hold holds " + hold.scrap + " scrap; posting costs " + cost);
 		// a promise of adventure is never refused for want of reputation: it may take it below zero (heromedel, 5.13), or a fleet with no crew would be finished
-		hold.setScrapAmt(hold.getScrapAmt() - cost);
+		hold.scrap -= cost;
 		CrewState hired = null;
 		if (rng.nextInt(100) < (cost == 0 ? FREE_CHANCE : PAID_CHANCE)) {
 			List<String> races = hireableRaces();
 			hired = Commission.volunteer(races.get(rng.nextInt(races.size())), rng);
-			if (hired != null) SaveHelper.takeIn(hold, hired, "The Cargo Hold has no room for another crew member; nothing was spent");
+			if (hired != null) hold.takeIn(hired);
 		}
-		if (cost > 0 || hired != null) v.begin().put(st, c.save, c.hash).commit();
+		if (cost > 0 || hired != null) v.begin().put(hold, c.hash).commit();
 		if (rep > 0) homeplanet.vault.Reputation.spend(v, rep, "A promise of adventure posted" + (hired == null ? ", unanswered" : ": " + hired.getName() + " answered"));
 		// the posting ends the day (heromedel, 6.65): logged first, the day passes, then who joined, if anyone, on the new one
 		StationLog.entry("HIRE", cost == 0 ? "A promise of adventure" + (rep > 0 ? ", " + rep + " reputation" : "") : "Posted for volunteers, " + cost + " scrap", null,

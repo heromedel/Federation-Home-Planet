@@ -409,21 +409,17 @@ public final class RepairJob {
 	}
 	/** Everything in the Cargo Hold but its crew, in words. */
 	private static String emptyHold(Vault v) throws IOException {
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState s = c.save.getPlayerShip();
-		int items = s.getWeaponList().size() + s.getDroneList().size() + s.getAugmentIdList().size() + (c.save.getCargoIdList() == null ? 0 : c.save.getCargoIdList().size());
-		String words = "everything in the Cargo Hold (" + s.getScrapAmt() + " scrap, " + s.getFuelAmt() + " fuel, " + s.getMissilesAmt() + " missiles, "
-				+ s.getDronePartsAmt() + " drone parts and " + items + (items == 1 ? " item" : " items") + "; its crew were left alone)";
-		s.setScrapAmt(0);
-		s.setFuelAmt(0);
-		s.setMissilesAmt(0);
-		s.setDronePartsAmt(0);
-		s.getWeaponList().clear();
-		s.getDroneList().clear();
-		s.getAugmentIdList().clear();
-		if (c.save.getCargoIdList() != null) c.save.getCargoIdList().clear();
-		v.begin().put(st, c.save, c.hash).commit();
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold h = c.hold;
+		int items = h.weapons.size() + h.drones.size() + h.augments.size() + h.cargo.size();
+		String words = "everything in the Cargo Hold (" + h.scrap + " scrap, " + h.fuel + " fuel, " + h.missiles + " missiles, "
+				+ h.droneParts + " drone parts and " + items + (items == 1 ? " item" : " items") + "; its crew were left alone)";
+		h.scrap = h.fuel = h.missiles = h.droneParts = 0;
+		h.weapons.clear();
+		h.drones.clear();
+		h.augments.clear();
+		h.cargo.clear();
+		v.begin().put(h, c.hash).commit();
 		return words;
 	}
 

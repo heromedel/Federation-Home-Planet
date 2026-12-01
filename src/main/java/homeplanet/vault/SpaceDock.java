@@ -50,12 +50,9 @@ public final class SpaceDock {
 		try {
 			Vault.Transaction tx = v.begin();
 			if (scrap > 0) {
-				Ship st = v.storage();
-				Vault.Copy c = v.readCopy(st);
-				int have = c.save.getPlayerShip().getScrapAmt();
-				if (have < scrap) throw new IOException("The Cargo Hold has " + have + " scrap; " + scrap + " is needed");
-				c.save.getPlayerShip().setScrapAmt(have - scrap);
-				tx.put(st, c.save, c.hash);
+				Vault.HoldCopy c = v.readHold();
+				c.hold.pay(scrap);
+				tx.put(c.hold, c.hash);
 			}
 			tx.put(ship, gs);
 			tx.commit();
@@ -82,38 +79,31 @@ public final class SpaceDock {
 		String name = wreckShip.name;
 		boolean strip = systems != null;
 		List<String> scrapped;
-		Ship storageShip = v.storage();
 		// a fresh copy: the shared one must not keep the additions if anything below fails
-		Vault.Copy storageCopy;
-		try { storageCopy = v.readCopy(storageShip); } catch (IOException e) { throw new IOException("The Cargo Hold can't be read: " + e.getMessage()); }
-		SavedGameState storage = storageCopy.save;
+		Vault.HoldCopy storageCopy;
+		try { storageCopy = v.readHold(); } catch (IOException e) { throw new IOException("The Cargo Hold can't be read: " + e.getMessage()); }
+		Hold to = storageCopy.hold;
 		scrapped = StationLog.changes(new java.util.HashMap<String, Integer>(), StationLog.inventory(wreck));
 		ShipState from = wreck.getPlayerShip();
-		ShipState to = storage.getPlayerShip();
-		to.setScrapAmt(to.getScrapAmt() + from.getScrapAmt());
-		to.setFuelAmt(to.getFuelAmt() + from.getFuelAmt());
-		to.setMissilesAmt(to.getMissilesAmt() + from.getMissilesAmt());
-		to.setDronePartsAmt(to.getDronePartsAmt() + from.getDronePartsAmt());
-		for (WeaponState w : from.getWeaponList()) to.getWeaponList().add(SaveHelper.newIdleWeapon(w.getWeaponId()));
-		for (DroneState d : from.getDroneList()) to.getDroneList().add(SaveHelper.copyDroneForTransfer(d));
-		to.getAugmentIdList().addAll(from.getAugmentIdList());
-		// Storage keeps cargo sorted by kind
+		to.scrap += from.getScrapAmt();
+		to.fuel += from.getFuelAmt();
+		to.missiles += from.getMissilesAmt();
+		to.droneParts += from.getDronePartsAmt();
+		for (WeaponState w : from.getWeaponList()) to.weapons.add(w.getWeaponId());
+		for (DroneState d : from.getDroneList()) { DroneState x = SaveHelper.copyDroneForTransfer(d); to.drones.add(new Hold.Drone(x.getDroneId(), x.getHealth())); }
+		to.augments.addAll(from.getAugmentIdList());
+		// the hold keeps cargo sorted by kind
 		for (String id : SaveHelper.cargo(wreck)) { // not the augment FTL was asking about: left behind (5.52)
-			if (Items.isWeapon(id)) to.getWeaponList().add(SaveHelper.newIdleWeapon(id));
-			else if (Items.isDrone(id)) to.getDroneList().add(SaveHelper.newIdleDrone(id));
-			else if (Items.isAugment(id)) to.getAugmentIdList().add(id);
-			else storage.getCargoIdList().add(id);
+			if (!to.addItem(id)) to.cargo.add(id);
 		}
-		for (CrewState c : SaveHelper.getOwnCrew(from)) {
-			if (SaveHelper.hasBody(c) && SaveHelper.placeCrew(to, c, true)) to.getCrewList().add(c);
-		}
-		Vault.Transaction tx = v.begin().put(storageShip, storage, storageCopy.hash);
+		for (CrewState c : SaveHelper.getOwnCrew(from)) if (SaveHelper.hasBody(c)) to.takeIn(c);
+		Vault.Transaction tx = v.begin().put(to, storageCopy.hash);
 		if (strip) {
 			StoredSystems.add(tx, v, systems);
 			scrapped.addAll(systemsSaid);
 			if (scrapPaid > 0) {
-				if (to.getScrapAmt() < scrapPaid) throw new IOException("the Cargo Hold holds " + to.getScrapAmt() + " scrap, short of the " + scrapPaid + " stripping costs");
-				to.setScrapAmt(to.getScrapAmt() - scrapPaid);
+				if (to.scrap < scrapPaid) throw new IOException("the Cargo Hold holds " + to.scrap + " scrap, short of the " + scrapPaid + " stripping costs");
+				to.scrap -= scrapPaid;
 				scrapped.add("- " + scrapPaid + " scrap (stripping " + homeplanet.model.Words.her() + " systems)");
 			}
 			if (repPaid > 0) scrapped.add("- " + repPaid + " reputation (stripping " + homeplanet.model.Words.her() + " systems)");
@@ -128,16 +118,12 @@ public final class SpaceDock {
 	public static void sell(Vault v, Ship ship, SavedGameState gs, int price, boolean auction) throws IOException {
 		String name = ship.name;
 		ShipState from = gs.getPlayerShip();
-		Ship storageShip = v.storage();
-		Vault.Copy storageCopy;
-		try { storageCopy = v.readCopy(storageShip); } catch (IOException e) { throw new IOException("The Cargo Hold can't be read: " + e.getMessage()); }
-		SavedGameState storage = storageCopy.save;
-		ShipState to = storage.getPlayerShip();
-		to.setScrapAmt(to.getScrapAmt() + from.getScrapAmt() + price);
-		for (CrewState c : SaveHelper.getOwnCrew(from)) {
-			if (SaveHelper.hasBody(c) && SaveHelper.placeCrew(to, c, true)) to.getCrewList().add(c);
-		}
-		v.begin().put(storageShip, storage, storageCopy.hash).leave(ship, Vault.Fate.SOLD).commit(); // one note: she goes as her scrap and crew arrive
+		Vault.HoldCopy storageCopy;
+		try { storageCopy = v.readHold(); } catch (IOException e) { throw new IOException("The Cargo Hold can't be read: " + e.getMessage()); }
+		Hold to = storageCopy.hold;
+		to.scrap += from.getScrapAmt() + price;
+		for (CrewState c : SaveHelper.getOwnCrew(from)) if (SaveHelper.hasBody(c)) to.takeIn(c);
+		v.begin().put(to, storageCopy.hash).leave(ship, Vault.Fate.SOLD).commit(); // one note: she goes as her scrap and crew arrive
 		StationLog.entry("SELL", name + (auction ? " sold at auction" : " traded in") + " for " + price + " scrap; " + homeplanet.model.Words.her() + " scrap and crew to the Cargo Hold", null,
 				Event.of("SELL").put("ship_name", name).put("how", auction ? "auction" : "trade_in").put("price", price).put("to", "hold"));
 	}

@@ -602,11 +602,10 @@ public final class Expeditions {
 		Properties p = asIs(v);
 		if (p.getProperty("pending." + x.index + ".kind") == null) throw new IOException("That was answered already");
 		if ("recruit".equals(x.kind)) {
-			Ship st = v.storage();
-			Vault.Copy c = v.readCopy(st);
-			SaveHelper.takeIn(c.save.getPlayerShip(), x.crew, "The Cargo Hold has no room for " + x.name + "; make room and look again");
+			Vault.HoldCopy c = v.readHold();
+			c.hold.takeIn(x.crew);
 			forget(p, x.index);
-			v.begin().put(st, c.save, c.hash).put(file(v), bytes(p)).commit();
+			v.begin().put(c.hold, c.hash).put(file(v), bytes(p)).commit();
 			StationLog.entry("HIRE", x.name + " (" + homeplanet.model.Crew.raceTitle(x.crew) + "), rescued on an expedition, signed on: in the Cargo Hold", null,
 				Event.of("HIRE").put("how", "rescued").put("crew", x.name).put("race", race(x.crew)).put("to", "hold"));
 			return;
@@ -663,15 +662,14 @@ public final class Expeditions {
 		Properties p = asIs(v);
 		String sector = p.getProperty("offer." + slot);
 		if (sector == null) throw new IOException("That offer is no longer on the board");
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState hold = c.save.getPlayerShip();
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold hold = c.hold;
 		int i = 0;
 		while (p.getProperty("away." + i + ".sector") != null) i++;
 		int now = v.beaconsSeen() + 1; // the beacon the setting out takes
 		List<CrewState> going = new ArrayList<CrewState>();
 		for (CrewState sent : party) {
-			CrewState mine = picked(hold.getCrewList(), sent, going);
+			CrewState mine = picked(hold.crew, sent, going);
 			if (mine == null) throw new IOException(sent.getName() + " is not in the Cargo Hold; nothing was changed");
 			going.add(mine);
 		}
@@ -680,7 +678,7 @@ public final class Expeditions {
 		List<CrewState> asLeft = new ArrayList<CrewState>();
 		int k = 0;
 		for (CrewState mine : going) {
-			hold.getCrewList().remove(mine);
+			hold.crew.remove(mine);
 			Map<String, String> f = homeplanet.vault.CrewRecord.of(mine);
 			for (Map.Entry<String, String> e : f.entrySet()) p.setProperty("away." + i + ".crew." + k + "." + e.getKey(), e.getValue());
 			if (mine.getFhpId() >= 0) p.setProperty("away." + i + ".crew." + k + "." + FHP_ID, Integer.toString(mine.getFhpId())); // who they are, home again (7.20)
@@ -695,7 +693,7 @@ public final class Expeditions {
 		p.setProperty("away." + i + ".seed", Long.toString(seed));
 		p.setProperty("away." + i + ".until", Integer.toString(now + days(r, asLeft, rng)));
 		p.setProperty("offer." + slot + ".until", "0"); p.remove("offer." + slot + ".words"); // comes down now: redrawn, not the same sector, at the next look
-		v.begin().put(st, c.save, c.hash).put(file(v), bytes(p)).commit();
+		v.begin().put(hold, c.hash).put(file(v), bytes(p)).commit();
 		List<String> names = new ArrayList<String>();
 		Event sent = Event.of("EXPEDITION").put("what", "sent").put("sector", sectorTitle(sector)).put("sector_id", sector).put("party", i);
 		for (CrewState x : party) { names.add(x.getName()); sent.put("crew", x.getName()).put("race", race(x)); }
@@ -1047,14 +1045,13 @@ public final class Expeditions {
 		for (Away x : away(p)) if (key(x).equals(key(a))) { here = x; break; }
 		if (here == null) throw new IOException(String.join(", ", a.names()) + " are no longer away; nothing was changed");
 		a = here;
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState hold = c.save.getPlayerShip();
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold hold = c.hold;
 		// what they brought back comes with their letter, to claim like anything else shipped home (heromedel, 6.02); with no
 		// inbox there's no letter, and it goes straight into the Cargo Hold as before
 		boolean byLetter = HomePlanet.immersiveNotifications();
 		List<String> brought = new ArrayList<String>();
-		if (!byLetter) hold.setScrapAmt(hold.getScrapAmt() + r.scrap);
+		if (!byLetter) hold.scrap += r.scrap;
 		else if (r.scrap > 0) brought.add("scrap " + r.scrap);
 		List<CrewState> hurt = new ArrayList<CrewState>(), taken = new ArrayList<CrewState>();
 		for (Fate f : r.fates) {
@@ -1071,7 +1068,7 @@ public final class Expeditions {
 			else if (f.band == 1) m.setHealth(Math.max(1, Math.min(m.getHealth(), max / 2)));
 			int earned = training(f.skill, f.band, f.other);
 			if (earned > 0) Skills.add(m, f.skill, earned);
-			SaveHelper.takeIn(hold, m, "The Cargo Hold has no room for " + m.getName() + "; the detail waits");
+			hold.takeIn(m);
 			if (f.item != null) { if (byLetter) brought.add(reward(f.item)); else give(hold, f.item); }
 		}
 		if (r.supply != null) { if (byLetter) brought.add(reward(r.supply)); else give(hold, r.supply); }
@@ -1114,7 +1111,7 @@ public final class Expeditions {
 		List<Face> faces = new ArrayList<Face>(); // as they came home: the health they're at now
 		for (Fate f : r.fates) faces.add(new Face(f.crew, f.died ? "dead" : f.captured ? "taken" : f.infirmary ? "infirmary" : ""));
 		if (HomePlanet.immersiveNotifications() && pendingIndex >= 0) p.setProperty("pending." + pendingIndex + ".letter", letter); // the letter asks, with buttons
-		Vault.Transaction tx = v.begin().put(st, c.save, c.hash);
+		Vault.Transaction tx = v.begin().put(hold, c.hash);
 		if (prizeFile != null) tx.put(prizeFile, prizeBytes);
 		AwayCrew.admitAndTake(tx, v, hurt, taken, sectorCaptors(r.sector), v.beaconsSeen(), new Random());
 		homeplanet.vault.StoredSystems.add(tx, v, stored);
@@ -1186,10 +1183,10 @@ public final class Expeditions {
 		String kind = item.substring(0, colon), n = item.substring(colon + 1);
 		return ("fuel".equals(kind) || "missiles".equals(kind) ? kind : "parts") + " " + n;
 	}
-	private static void give(ShipState hold, String item) {
+	private static void give(homeplanet.vault.Hold hold, String item) {
 		int colon = item.indexOf(':');
-		if (colon < 0) SaveHelper.addItem(hold, item);
-		else SaveHelper.addSupply(hold, item.substring(0, colon), Integer.parseInt(item.substring(colon + 1)));
+		if (colon < 0) hold.addItem(item);
+		else hold.addSupply(item.substring(0, colon), Integer.parseInt(item.substring(colon + 1)));
 	}
 	/** A system a part can be (a Junkyard-style part): any but artillery and the Clone Bay. */
 	private static String partId() {

@@ -643,14 +643,13 @@ public final class Transmissions {
 		List<homeplanet.vault.Overflow.Parcel> ps = homeplanet.vault.Overflow.take(v);
 		if (ps.isEmpty()) return;
 		try {
-			Ship st = v.storage();
-			Vault.Copy c = v.readCopy(st);
+			Vault.HoldCopy c = v.readHold();
 			for (homeplanet.vault.Overflow.Parcel x : ps) {
 				if (!homeplanet.core.Economy.augmentsHome()) { StationLog.entry("OVERFLOW", Items.title(x.augment) + " is lost: augments with no room aboard aren't shipped home", null, overflow("lost", x)); continue; }
-				c.save.getPlayerShip().getAugmentIdList().add(x.augment);
+				c.hold.augments.add(x.augment);
 				StationLog.entry("OVERFLOW", Items.title(x.augment) + ", shipped home by the crew of " + ShipNames.the(x.ship) + ", is in the Cargo Hold", null, overflow("shipped_home", x).put("to", "hold"));
 			}
-			v.begin().put(st, c.save, c.hash).commit();
+			v.begin().put(c.hold, c.hash).commit();
 		} catch (IOException e) {
 			log.error("Augments shipped home could not be put in the Cargo Hold", e);
 		}
@@ -783,25 +782,24 @@ public final class Transmissions {
 			}
 		}
 		Vault v = Vault.get();
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState s = c.save.getPlayerShip();
+		Vault.HoldCopy c = v.readHold();
+		homeplanet.vault.Hold s = c.hold;
 		int price = price(m);
-		if (price > s.getScrapAmt()) throw new IOException("This costs " + price + " scrap, and the Cargo Hold has " + s.getScrapAmt() + ". Store more scrap in the Cargo Hold (the Cargo Bay), then claim it.");
-		s.setScrapAmt(s.getScrapAmt() - price); // paid in the same save as the delivery: all or nothing
+		if (price > s.scrap) throw new IOException("This costs " + price + " scrap, and the Cargo Hold has " + s.scrap + ". Store more scrap in the Cargo Hold (the Cargo Bay), then claim it.");
+		s.scrap -= price; // paid in the same save as the delivery: all or nothing
 		List<String> systems = new ArrayList<String>();
 		Random rng = new Random();
 		for (String p : give) {
 			String[] w = p.split("\\s+", 2);
 			String kind = w[0], val = w.length > 1 ? w[1].trim() : "";
-			if (kind.equals("scrap")) s.setScrapAmt(s.getScrapAmt() + Integer.parseInt(val));
-			else if (kind.equals(Parts.FUEL) || kind.equals(Parts.MISSILES) || kind.equals(Parts.DRONE_PARTS)) SaveHelper.addSupply(s, kind, Integer.parseInt(val));
+			if (kind.equals("scrap")) s.scrap += Integer.parseInt(val);
+			else if (kind.equals(Parts.FUEL) || kind.equals(Parts.MISSILES) || kind.equals(Parts.DRONE_PARTS)) s.addSupply(kind, Integer.parseInt(val));
 			else if (kind.equals("item")) {
-				if (!SaveHelper.addItem(s, val)) throw new IOException("Unknown item in the reward: " + val);
+				if (!s.addItem(val)) throw new IOException("Unknown item in the reward: " + val);
 			} else if (kind.equals("crew")) {
 				CrewState crew = Commission.volunteer(val, rng);
 				if (crew == null) throw new IOException("Unknown crew race in the reward: " + val);
-				SaveHelper.takeIn(s, crew, "The Cargo Hold has no room for another crew member");
+				s.takeIn(crew);
 			} else if (kind.equals("system")) {
 				String[] sv = val.split("\\s+");
 				SystemType t = SystemType.findById(sv[0]);
@@ -812,7 +810,7 @@ public final class Transmissions {
 				throw new IOException("Unknown reward: " + p);
 			}
 		}
-		Vault.Transaction tx = v.begin().put(st, c.save, c.hash);
+		Vault.Transaction tx = v.begin().put(s, c.hash);
 		homeplanet.vault.StoredSystems.add(tx, v, systems);
 		List<String> words = new ArrayList<String>();
 		for (String p : give) words.add(describe(p));

@@ -63,13 +63,12 @@ public final class FreeCommand {
 	public static int holdSaleValue(Vault v) {
 		int total = 0;
 		try {
-			SavedGameState gs = v.storage().save();
-			if (gs != null) {
-				ShipState s = gs.getPlayerShip();
-				total += s.getScrapAmt();
-				for (String g : SaveHelper.gearAndCargo(gs)) total += Pricing.item(g) / 2;
+			homeplanet.vault.Hold h = v.hold();
+			if (h != null) {
+				total += h.scrap;
+				for (String g : h.items()) total += Pricing.item(g) / 2;
 				if (HomePlanet.sellSupplies())
-					total += homeplanet.core.Economy.supplySale(s.getMissilesAmt(), Pricing.MISSILE) + homeplanet.core.Economy.supplySale(s.getDronePartsAmt(), Pricing.DRONE_PART);
+					total += homeplanet.core.Economy.supplySale(h.missiles, Pricing.MISSILE) + homeplanet.core.Economy.supplySale(h.droneParts, Pricing.DRONE_PART);
 			}
 		} catch (Exception e) { } // an unreadable hold counts as empty
 		if (HomePlanet.sellSystems()) {
