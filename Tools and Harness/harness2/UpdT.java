@@ -38,6 +38,7 @@ public class UpdT {
  static File install(String name) throws IOException {
   File root = new File(work, name);
   put(root, "pom.xml", "<version>4B.68</version>"); put(root, BAT, "old bat"); put(root, MAIN, "old main");
+  if (!Updater.buildScript().equals(BAT)) put(root, Updater.buildScript(), "the Linux yard"); // the system's own Construction Yard (7.19)
   put(root, "src/main/java/homeplanet/Gone.java", "old, dropped by main"); put(root, "src/main/java/homeplanet/Same.java", "same");
   put(root, "tools/jdk/bin/javac.exe", "jdk"); put(root, "Current Build/Federation Home Planet.jar", "jar");
   put(root, "Current Build/federation-home-planet.cfg", "settings"); put(root, "logs/run.log", "log");

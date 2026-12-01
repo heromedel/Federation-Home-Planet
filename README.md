@@ -119,9 +119,11 @@ asks where FTL is (the folder with `ftl.dat`) and where the saves are. Quit FTL 
 the Cargo Bay. Keep the station open while you play: it notices FTL's saves as they're written (for the ships' logs and
 final victories) and takes stock when you switch back to it.
 
-On Linux, the Steam Deck's Desktop Mode included, `Federation Home Planet Interface.sh` does the same. The first time, run it
-with `sh "Federation Home Planet Interface.sh"`, since a zip made on Windows doesn't mark it as runnable. With no Java on the
-computer it offers to download one into a `java` folder beside the station, as SteamOS has none. Playing FTL docked in the
+On Linux, the Steam Deck's Desktop Mode included, `Linux/Federation Home Planet Interface.sh` does the same. The first time,
+run it with `sh "Federation Home Planet Interface.sh"` from the Linux folder, since a zip made on Windows doesn't mark it as
+runnable. With no Java on the computer it offers to download one into a `java` folder in the Linux folder, as SteamOS has
+none. From the source, `Linux/Build The Federation Home Planet Station.sh` is the Construction Yard's twin: it builds the
+station the same way, and Check for Updates uses it on Linux. Playing FTL docked in the
 station's window works on Linux desktops that run X11 programs, Wayland desktops with XWayland included (the Steam Deck's
 Desktop Mode is one). In the Deck's Gaming Mode, FTL docks attached: the station starts FTL itself, not through Steam,
 and places it inside its own window, the one window Gaming Mode shows.

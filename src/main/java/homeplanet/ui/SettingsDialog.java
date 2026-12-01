@@ -914,7 +914,7 @@ public class SettingsDialog extends JDialog {
 			homeplanet.core.Updater.startRebuild(root);
 		} catch (Exception e) {
 			HomePlanet.showErrorDialog("The new construction plans (" + r.version + ") are in place, but the Construction Yard could not be started:\n" + e.getMessage()
-					+ "\n\nClose the station and run \"" + homeplanet.core.Updater.BUILD_BAT + "\" in " + root + ".");
+					+ "\n\nClose the station and run \"" + homeplanet.core.Updater.buildScript() + "\" in " + root + ".");
 			return;
 		}
 		dispose();

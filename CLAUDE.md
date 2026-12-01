@@ -205,9 +205,13 @@ For example:
 - `Tools and Harness/harness2/`: the regression harness (Claude's test bench, not a user tool).
 - `Build The Federation Home Planet Station.bat`: the Windows build (downloads a JDK and Maven into `tools\` once; the jar goes to
   `Current Build\`).
-- `Current Build/Federation Home Planet Interface.sh` (7.13): the Linux Interface (the Steam Deck's Desktop Mode included), the
-  .bat's twin: it finds Java or downloads a portable one into `java/` (SteamOS has none and keeps its system locked); Java's
-  own output goes to `logs/interface.log`, and a start that fails says so (7.15). Kept with
+- `Current Build/Linux/Federation Home Planet Interface.sh` (7.13; in the Linux folder since 7.19, as in releases): the Linux
+  Interface (the Steam Deck's Desktop Mode included), the .bat's twin: it finds Java or downloads a portable one into
+  `Linux/java/` (SteamOS has none and keeps its system locked), and starts the station from the jar's folder one up; Java's
+  own output goes to `logs/interface.log`, and a start that fails says so (7.15).
+  `Linux/Build The Federation Home Planet Station.sh` (7.19): the Construction Yard's twin, the same menu and the same
+  `update` and `build` modes (its own JDK and Maven in `tools/`, the prune and the put-back); Check for Updates starts it in
+  a terminal on Linux (`Updater.buildScript`). A change to one Construction Yard is made to both. Kept with
   Unix line endings (`.gitattributes`). Steam's other libraries (an SD card, a second drive) come from `core/SteamLibraries`,
   links and folders open through `core/Links` (xdg-open where Java can't). Docking FTL on Linux (7.14) is `core/X11Windows`,
   the same window calls `FtlDock.WindowCalls` names, made with X11's own (a Wayland desktop's XWayland too, 7.16). The attached way on Linux (7.17) puts FTL's window inside the

@@ -1,13 +1,15 @@
 #!/bin/sh
 # Opens The Home Planet Station on Linux (the Steam Deck's Desktop Mode included), as the Interface .bat does on Windows.
-# The Java, the first found: java/ beside the jar (a release's own, below), the JDK the Construction Yard gathered (one
-# folder up, in tools/), JAVA_HOME, then the PATH. With none, it offers to get one: unpacked into java/ beside the station,
-# since SteamOS keeps its system files locked and has no Java of its own (7.13).
+# It lives in the Linux folder beside the station (7.19): the station itself, its settings and its logs are one folder up.
+# The Java, the first found: java/ here in the Linux folder (its own, below), the JDK the Construction Yard gathered (in
+# tools/ beside the source), JAVA_HOME, then the PATH. With none, it offers to get one: unpacked into java/ here, since
+# SteamOS keeps its system files locked and has no Java of its own (7.13).
 # A zip made on Windows doesn't mark this file as runnable: the first time, run it with  sh "Federation Home Planet Interface.sh"
 # The station's own messages go in its log files (logs/); what Java itself says on starting, in logs/interface.log (7.15).
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-cd "$HERE" || exit 1
+STATION=$(cd "$HERE/.." && pwd)
+cd "$STATION" || exit 1
 
 case "$(uname -m)" in
 	x86_64|amd64) ARCH=x64 ;;
@@ -19,7 +21,7 @@ JRE_URL="https://api.adoptium.net/v3/binary/latest/17/ga/linux/$ARCH/jre/hotspot
 # ---- findjava: sets JAVA to the first java found, or leaves it empty ----
 findjava() {
 	JAVA=""
-	for j in "$HERE/java/bin/java" "$HERE/../tools/jdk/bin/java" "${JAVA_HOME:+$JAVA_HOME/bin/java}"; do
+	for j in "$HERE/java/bin/java" "$STATION/../tools/jdk/bin/java" "${JAVA_HOME:+$JAVA_HOME/bin/java}"; do
 		if [ -n "$j" ] && [ -x "$j" ]; then JAVA="$j"; return 0; fi
 	done
 	JAVA=$(command -v java 2>/dev/null)
@@ -37,12 +39,12 @@ tell() {
 
 # ---- open: the station on its own, this script done (nothing waits on a terminal); a start that fails says so ----
 open() {
-	mkdir -p "$HERE/logs"
-	nohup "$JAVA" -jar "$HERE/Federation Home Planet.jar" "$@" >"$HERE/logs/interface.log" 2>&1 &
+	mkdir -p "$STATION/logs"
+	nohup "$JAVA" -jar "$STATION/Federation Home Planet.jar" "$@" >"$STATION/logs/interface.log" 2>&1 &
 	pid=$!
 	sleep 5
 	if ! kill -0 "$pid" 2>/dev/null && ! wait "$pid"; then
-		tell "The Home Planet Station could not start: Java stopped. What it said is in \"$HERE/logs/interface.log\"."
+		tell "The Home Planet Station could not start: Java stopped. What it said is in \"$STATION/logs/interface.log\"."
 		[ -t 1 ] && failed
 		exit 1
 	fi
@@ -77,7 +79,7 @@ echo "   The station runs on Java 8 or newer. It can get one for you:"
 echo
 echo "   0: Cancel"
 echo "   1: Download Java just for the station (about 45 MB)"
-echo "      Unpacked into the \"java\" folder beside the station: no installer, no admin rights,"
+echo "      Unpacked into a \"java\" folder in the station's Linux folder: no installer, no admin rights,"
 echo "      nothing changed outside this folder. Delete the folder to remove it."
 echo
 printf "   Input -> "
