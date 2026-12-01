@@ -250,6 +250,26 @@ them by itself once added to Steam?
 - **Ai-Generated-Proposal (7.18):** Later, if wanted: the button also adds the station to Steam itself, with Steam
   closed, so no player does it by hand. That edits Steam's list, so it would be a step of its own.
 
+## Idea Q: an augment with no room kept aboard until a store (noted 7.19)
+
+From heromedel:
+
+    Shipping an augment from the middle of space to the inbox makes no sense.
+
+    But if the save watcher that catches the augment for shipment instead wrote it into the save as a tag, like
+    stored.augment.zoltanshield = quantity, then when the ship reaches a store, a message can arrive like "Augment in
+    deep storage transferred to cargo bay." or something like that.
+
+    Maybe a setting in the menu like:
+
+    Additional Augments With No Room: Lost > Stored until you reach a store > Shipped immediately
+
+Notes: today (`vault/Overflow`), when FTL offers a fourth augment away from a store, the station notes the four, and
+whichever FTL throws away is shipped home as a parcel the inbox delivers. The tag would be one of FTL's state variables,
+the names with a whole number that FTL keeps in a save untouched (the station's ship mark already uses them,
+`vault/ShipMark`); the watcher would see the ship reach a store (FTL's save says whether the beacon has one) and send
+the augment on then. "Shipped immediately" is what happens now; "Lost" would be FTL's own way.
+
 ## When we get to them
 
 Idea A first: the mechanism is small (a Reply button, a choice, a countdown in beacons), and then each chain is just
