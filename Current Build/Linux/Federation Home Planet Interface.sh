@@ -4,7 +4,7 @@
 # The Java, the first found: java/ here in the Linux folder (its own, below), the JDK the Construction Yard gathered (in
 # tools/ beside the source), JAVA_HOME, then the PATH. With none, it offers to get one: unpacked into java/ here, since
 # SteamOS keeps its system files locked and has no Java of its own (7.13).
-# A zip made on Windows doesn't mark this file as runnable: the first time, run it with  sh "Federation Home Planet Interface.sh"
+# A release keeps this file runnable (Release Zip.ps1, 7.22); a copy that lost that runs with  sh "Federation Home Planet Interface.sh"
 # The station's own messages go in its log files (logs/); what Java itself says on starting, in logs/interface.log (7.15).
 
 HERE=$(cd "$(dirname "$0")" && pwd)

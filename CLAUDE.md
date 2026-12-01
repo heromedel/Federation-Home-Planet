@@ -219,9 +219,11 @@ For example:
   FTL started by the station with FTL's Steam app id, since gamescope shows one window and switches to games Steam starts.
   On Linux the station starts programs with Java's FORK way (7.18, set first thing in `main`): under Steam, Java's spawn
   helper can die. In Gaming Mode `core/Links` asks before opening anything outside the station, and says how to come back.
-- `Build A Release.bat` (6.51): builds through the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version>\`
-  (the jar and the Interface, .bat and .sh; beside them a `Documents` folder with the two manuals, changes.txt, README.md, CREDITS.md and
-  LICENSE, 6.82) and its zip. The Interface finds Java (`java\` beside it, `..\tools\jdk`,
+- `Build A Release.bat` (6.51): asks which release (7.22: Windows, Linux, both together, both as separate zips), builds through
+  the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version> Windows\` (or ` Linux\`, or no word for both
+  together: the jar and the Interface .bat, or the .sh in `Linux\`; beside them a `Documents` folder with the two manuals,
+  changes.txt, README.md, CREDITS.md and LICENSE, 6.82) and each one's zip, made by `Release Zip.ps1`: forward slashes, and every
+  entry marked as made on Unix with Unix permissions, so the .sh unpacks runnable on Linux (Windows' own zipping can't). The Interface finds Java (`java\` beside it, `..\tools\jdk`,
   JAVA_HOME, the PATH, Program Files) or offers a portable Java runtime in `java\` or Adoptium's installer.
 
 ## Build

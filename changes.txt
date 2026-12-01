@@ -71,7 +71,7 @@ Major changes by version
   7.06: small wording fixes (a/an in letters, a design name starting with "The", the race named in the hiring log lines).
   7.07: the last pieces kept only for fleets from before 6.0 removed. Such a fleet is not read: a 6.x station has to open it once first, so the 6.00 note above no longer applies.
 
-7.09 to 7.19
+7.09 to 7.22
   7.11: Other... has Close Station Interface, which asks the same question as Esc at the Space Dock.
   7.13: ready for Linux and the Steam Deck: a Linux start script that can fetch its own Java, FTL found in any Steam library
         (an SD card, a second drive), the Windows FTL's saves found under Proton, and links opened on any Linux desktop.
@@ -91,3 +91,5 @@ Major changes by version
         no longer both stay out of reach while one of them is in the infirmary.
   7.21: A save with a ship that has no shields room nearby (a Captain's Edition station, FTL's own Zoltan peace envoy, or a
         ship designed without shields) is read and written the way FTL keeps it, instead of becoming unreadable.
+  7.22: Build A Release asks which release to make: Windows, Linux, both together, or both in separate zips. A Linux
+        release made on Windows now unpacks with its starter runnable: double-click it, no sh step.
