@@ -237,10 +237,14 @@ For example:
   FTL started by the station with FTL's Steam app id, since gamescope shows one window and switches to games Steam starts.
   On Linux the station starts programs with Java's FORK way (7.18, set first thing in `main`): under Steam, Java's spawn
   helper can die. In Gaming Mode `core/Links` asks before opening anything outside the station, and says how to come back.
-- `Build A Release.bat` (6.51): builds through the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version>\`
-  (the jar and the Interface on top (the Windows .bat; the Linux .sh in a `Linux` folder, 7.19); in a `Documents` folder beside them (6.82), as .txt for Notepad: the players' readme `docs/README for players.txt`, McCarthy's `User-Manual.txt` and `User-Manual.html` (6.67, 6.76), `changes.txt` (6.82; on this branch without the 6.0 conversion's line), LICENSE, CREDITS without
-  its Markdown marks) and its zip; in a clone it tags the commit `release-<version>` locally
-  (heromedel, 6.62: never pushed; git from the PATH or GitHub Desktop's own copy; none in a zip download, so no tag). The Interface finds Java (`java\` beside it, `..\tools\jdk`,
+- `Build A Release.bat` (6.51): asks which release (7.22: Windows, Linux, both together, both as separate zips), builds through
+  the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version> Windows\` (or ` Linux\`, or no word for both
+  together: the jar and the Interface .bat, or the .sh in `Linux\`; beside them a `Documents` folder (6.82), as .txt for Notepad: the players' readme
+  `docs/README for players.txt`, McCarthy's `User-Manual.txt` and `User-Manual.html` (6.67, 6.76), `changes.txt` (6.82; on this branch without the 6.0
+  conversion's line), LICENSE, CREDITS without its Markdown marks) and each one's zip, made by `Release Zip.ps1`: forward slashes, and every
+  entry marked as made on Unix with Unix permissions, so the .sh unpacks runnable on Linux (Windows' own zipping can't). In a clone it tags the
+  commit `release-<version>` locally (heromedel, 6.62: never pushed; git from the PATH or GitHub Desktop's own copy; none in a zip download, so
+  no tag). The Interface finds Java (`java\` beside it, `..\tools\jdk`,
   JAVA_HOME, the PATH, Program Files) or offers a portable Java runtime in `java\` or Adoptium's installer.
 
 ## Build
@@ -275,13 +279,19 @@ To see a window without a display, run it under `xvfb-run -a java ...` and paint
 a BufferedImage.
 
 **Testing in FTL itself:** heromedel's Windows copy of FTL (ask for it; keep it in the scratchpad, never in the repo)
-runs under 32-bit Wine on an Xvfb display: `apt-get install wine wine32:i386 xdotool imagemagick`, a `win32` prefix in
+runs under Wine on an Xvfb display. Use WineHQ's own Wine (`winehq-stable`, from dl.winehq.org's Ubuntu source; 7.23: Ubuntu's
+`wine` 9.0 crashes on start in these sessions), with `xdotool imagemagick`, a prefix in
 the scratchpad, `settings.ini` (fullscreen 0, 1280x720) in the prefix's `Documents/My Games/FasterThanLight`. Slipstream
 can't be downloaded here, so patch a *copy* of `ftl.dat` with a plain PKG rewriter (header, 20-byte entries, paths,
 data, the entry table sorted by path hash: FTL searches it that way, and an entry out of order is simply not found; `.xml.append` files spliced before `</FTL>`; the station's `PkgPack` writer is not to be trusted for this).
 Build a save with `Commission.build` against the patched copy, drop it in as `continue.sav`, start `wine FTLGame.exe`
 with `LIBGL_ALWAYS_SOFTWARE=1`, drive the menus with `xdotool` (press and release with a short hold) and screenshot
 with `import -window root`. The Steam build runs without Steam; sound fails harmlessly.
+heromedel also has the Linux FTL (the Steam Deck's; ask for it, same rules): it runs natively on an Xvfb display with
+`LIBGL_ALWAYS_SOFTWARE=1`, no Wine, its saves in `~/.local/share/FasterThanLight`. It is the same game and save format as
+Windows, so it tests anything about saves and gameplay; only Windows' own parts (its window calls, the .bat files) need
+Wine or heromedel's machine. Wine's `cmd` differs from Windows in two ways that look like bugs but aren't: `for /f`
+ignores tabs and spaces in `delims=`, and `findstr` ignores `/x`.
 
 
 

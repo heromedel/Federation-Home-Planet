@@ -119,9 +119,9 @@ asks where FTL is (the folder with `ftl.dat`) and where the saves are. Quit FTL 
 the Cargo Bay. Keep the station open while you play: it notices FTL's saves as they're written (for the ships' logs and
 final victories) and takes stock when you switch back to it.
 
-On Linux, the Steam Deck's Desktop Mode included, `Linux/Federation Home Planet Interface.sh` does the same. The first time,
-run it with `sh "Federation Home Planet Interface.sh"` from the Linux folder, since a zip made on Windows doesn't mark it as
-runnable. With no Java on the computer it offers to download one into a `java` folder in the Linux folder, as SteamOS has
+On Linux, the Steam Deck's Desktop Mode included, `Linux/Federation Home Planet Interface.sh` does the same: double-click it
+(choose Execute). A release's zip keeps it runnable; a copy that lost that, such as one from git on Windows, runs with
+`sh "Federation Home Planet Interface.sh"` from the Linux folder. With no Java on the computer it offers to download one into a `java` folder in the Linux folder, as SteamOS has
 none. From the source, `Linux/Build The Federation Home Planet Station.sh` is the Construction Yard's twin: it builds the
 station the same way. Playing FTL docked in the
 station's window works on Linux desktops that run X11 programs, Wayland desktops with XWayland included (the Steam Deck's
@@ -136,10 +136,12 @@ the Interface on your desktop; 3 launches the station once it's built). The firs
 run puts a fresh `Federation Home Planet.jar` in `Current Build\`, then offers to launch it. Or with your own Maven:
 `mvn package` → `target/Federation Home Planet.jar`.
 
-To make a release, double-click `Build A Release.bat`: it builds the jar, then puts `Release\Federation Home Planet
-<version>\` together with only the jar and the Interface (the Linux starter in a `Linux` folder), and beside them a `Documents` folder (the players' `README.txt`
-(from `docs/README for players.txt`), the two manuals, `changes.txt`, `LICENSE.txt` and `CREDITS.txt`), and zips it to upload
-(from a GitHub Desktop clone it also tags the commit `release-<version>` on your computer, so you can find the code each release was made from; nothing is pushed). A player needs nothing else: the Interface finds Java on their
+To make a release, double-click `Build A Release.bat` and choose Windows, Linux, both together or both in separate zips:
+it builds the jar, then puts `Release\Federation Home Planet <version> Windows\` (or `Linux\`, or no word for both
+together) together with only the jar and the Interface, and beside them a `Documents` folder (the players' `README.txt`
+(from `docs/README for players.txt`), the two manuals, `changes.txt`, `LICENSE.txt` and `CREDITS.txt`), and zips it to upload, the Linux
+Interface kept runnable (from a GitHub Desktop clone it also tags the commit `release-<version>` on your computer, so you can find the
+code each release was made from; nothing is pushed). A player needs nothing else: the Interface finds Java on their
 computer, or offers to download one just for the station (into a `java` folder beside it, no install) or to install
 Java for the whole computer.
 

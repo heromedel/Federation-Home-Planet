@@ -1,5 +1,5 @@
 !THE HOME PLANET STATION
-!User Manual, version 7.22
+!User Manual, version 7.23
 !Issued by The Federation Home Planet
 !
 To see which version of the station you have, open SETTINGS and choose the About tab. If it is newer than this manual, some screens may differ a little from what is described here.
@@ -65,7 +65,7 @@ If no Java can be found, a small window offers three choices. Press 1 to downloa
 
 If you would rather install Java yourself, the station uses Eclipse Temurin, which you can download free from adoptium.net.
 
-On Linux, the Steam Deck's Desktop Mode included, open a terminal in the station's Linux folder and type sh "Federation Home Planet Interface.sh". The first time it has to be started this way, because a zip made on Windows does not mark the file as runnable. If no Java can be found, it offers to download one just for the station, into a folder named "java" in the Linux folder. Nothing is installed, and deleting that folder removes it again.
+On Linux, the Steam Deck's Desktop Mode included, open the station's Linux folder and double-click "Federation Home Planet Interface.sh", choosing Execute if you are asked. If your copy of the file has lost its permission to run, which can happen to a copy that went through Windows, open a terminal in that folder and type sh "Federation Home Planet Interface.sh" instead. If no Java can be found, it offers to download one just for the station, into a folder named "java" in the Linux folder. Nothing is installed, and deleting that folder removes it again.
 
 ## The first start
 

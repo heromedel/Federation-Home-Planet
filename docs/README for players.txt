@@ -21,8 +21,9 @@ On Windows:
 
 On Linux:
 1. Unzip this folder anywhere you like.
-2. Open a terminal in the "Linux" folder and type:  sh "Federation Home Planet Interface.sh"
-   (The first time it has to be started this way, because a zip made on Windows doesn't mark the file as runnable.)
+2. Open the "Linux" folder and double-click "Federation Home Planet Interface.sh", choosing Execute if you are asked.
+   (If a copy of the file has lost its permission to run, open a terminal in that folder and type:
+   sh "Federation Home Planet Interface.sh")
 If no Java is found, it offers to download one into a "java" folder in the Linux folder. Nothing is installed, and
 deleting that folder removes it.
 
