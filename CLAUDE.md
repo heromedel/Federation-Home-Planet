@@ -258,13 +258,19 @@ To see a window without a display, run it under `xvfb-run -a java ...` and paint
 a BufferedImage.
 
 **Testing in FTL itself:** heromedel's Windows copy of FTL (ask for it; keep it in the scratchpad, never in the repo)
-runs under 32-bit Wine on an Xvfb display: `apt-get install wine wine32:i386 xdotool imagemagick`, a `win32` prefix in
+runs under Wine on an Xvfb display. Use WineHQ's own Wine (`winehq-stable`, from dl.winehq.org's Ubuntu source; 7.23: Ubuntu's
+`wine` 9.0 crashes on start in these sessions), with `xdotool imagemagick`, a prefix in
 the scratchpad, `settings.ini` (fullscreen 0, 1280x720) in the prefix's `Documents/My Games/FasterThanLight`. Slipstream
 can't be downloaded here, so patch a *copy* of `ftl.dat` with a plain PKG rewriter (header, 20-byte entries, paths,
 data, the entry table sorted by path hash: FTL searches it that way, and an entry out of order is simply not found; `.xml.append` files spliced before `</FTL>`; the station's `PkgPack` writer is not to be trusted for this).
 Build a save with `Commission.build` against the patched copy, drop it in as `continue.sav`, start `wine FTLGame.exe`
 with `LIBGL_ALWAYS_SOFTWARE=1`, drive the menus with `xdotool` (press and release with a short hold) and screenshot
 with `import -window root`. The Steam build runs without Steam; sound fails harmlessly.
+heromedel also has the Linux FTL (the Steam Deck's; ask for it, same rules): it runs natively on an Xvfb display with
+`LIBGL_ALWAYS_SOFTWARE=1`, no Wine, its saves in `~/.local/share/FasterThanLight`. It is the same game and save format as
+Windows, so it tests anything about saves and gameplay; only Windows' own parts (its window calls, the .bat files) need
+Wine or heromedel's machine. Wine's `cmd` differs from Windows in two ways that look like bugs but aren't: `for /f`
+ignores tabs and spaces in `delims=`, and `findstr` ignores `/x`.
 
 
 
