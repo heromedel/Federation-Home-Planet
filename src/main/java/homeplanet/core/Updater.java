@@ -37,6 +37,10 @@ public final class Updater {
 	public static final String ZIP_URL = "https://codeload.github.com/" + REPO + "/zip/refs/heads/main";
 	public static final String PAGE_URL = "https://github.com/" + REPO;
 	public static final String BUILD_BAT = "Build The Federation Home Planet Station.bat";
+	/** Its Linux twin (7.19), in the Linux folder beside the source. */
+	public static final String BUILD_SH = "Linux/Build The Federation Home Planet Station.sh";
+	/** The Construction Yard for this system: the .bat on Windows, the .sh elsewhere. */
+	public static String buildScript() { return System.getProperty("os.name", "").startsWith("Windows") ? BUILD_BAT : BUILD_SH; }
 	/** Beside the source: what the last update installed (so files main later drops can be removed), and the old files it replaced. */
 	public static final String MANIFEST = "update-manifest.txt", BACKUP = "update-backup", DOWNLOAD = "update-download.zip";
 	/** A zip of main is a few megabytes: anything far bigger isn't it. */
@@ -83,7 +87,7 @@ public final class Updater {
 		return root != null && "Current Build".equalsIgnoreCase(dir.getName()) && isInstall(root) ? root : null;
 	}
 	static boolean isInstall(File root) {
-		return new File(root, "pom.xml").isFile() && new File(root, BUILD_BAT).isFile() && new File(root, "src").isDirectory();
+		return new File(root, "pom.xml").isFile() && new File(root, buildScript()).isFile() && new File(root, "src").isDirectory();
 	}
 	/** A git checkout (GitHub Desktop's): updated by fetching, never by replacing its files. */
 	public static boolean isGitCheckout(File root) {
@@ -275,8 +279,28 @@ public final class Updater {
 
 	/** Starts the Construction Yard's update: it rebuilds, then opens the station (or puts the old files back). */
 	public static void startRebuild(File root) throws IOException {
-		// one argument: Java quotes it whole, and cmd /c takes off the outer quotes, leaving start's own
-		new ProcessBuilder("cmd", "/c", "start \"Construction Yard\" \"" + new File(root, BUILD_BAT).getAbsolutePath() + "\" update")
-				.directory(root).start();
+		File yard = new File(root, buildScript());
+		if (System.getProperty("os.name", "").startsWith("Windows")) {
+			// one argument: Java quotes it whole, and cmd /c takes off the outer quotes, leaving start's own
+			new ProcessBuilder("cmd", "/c", "start \"Construction Yard\" \"" + yard.getAbsolutePath() + "\" update").directory(root).start();
+			return;
+		}
+		// Linux (7.19): in a terminal of the desktop's own, so its progress shows; with none, on its own, into tools/last-update.log
+		List<String> run = java.util.Arrays.asList("sh", yard.getAbsolutePath(), "update");
+		for (String t : new String[] {"konsole", "gnome-terminal", "xfce4-terminal", "x-terminal-emulator", "xterm"}) {
+			if (!onPath(t)) continue;
+			List<String> cmd = new ArrayList<String>(java.util.Arrays.asList(t, t.equals("gnome-terminal") ? "--" : "-e"));
+			cmd.addAll(run);
+			new ProcessBuilder(cmd).directory(root).start();
+			return;
+		}
+		File out = new File(root, "tools/last-update.log");
+		out.getParentFile().mkdirs();
+		new ProcessBuilder(run).directory(root).redirectErrorStream(true).redirectOutput(out).start();
+	}
+	private static boolean onPath(String program) {
+		String path = System.getenv("PATH");
+		if (path != null) for (String dir : path.split(File.pathSeparator)) if (new File(dir, program).canExecute()) return true;
+		return false;
 	}
 }

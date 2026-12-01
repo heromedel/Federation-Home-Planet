@@ -18,6 +18,10 @@ Release/
 Current Build/java/
 Current Build/java-download.zip
 Current Build/java-installer.msi
+# the Linux Interface's own Java and the Linux Quick Link's icon (7.19)
+Current Build/Linux/java/
+Current Build/Linux/java-download.tar.gz
+Current Build/Linux/*.png
 # the jar is built by Build The Federation Home Planet Station.bat, not tracked
 Current Build/*.jar
 # the Quick Link icon, made by the build

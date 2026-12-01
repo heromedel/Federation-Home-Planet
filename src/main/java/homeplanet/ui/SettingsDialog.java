@@ -44,6 +44,8 @@ public class SettingsDialog extends JDialog {
 	private final JCheckBox dockBox = new JCheckBox("Option to Play FTL, docked in the station window, at", homeplanet.core.FtlDock.optionOn());
 	private final javax.swing.JComboBox<String> dockSize = new javax.swing.JComboBox<String>(homeplanet.core.FtlDock.SIZES);
 	private final javax.swing.JComboBox<String> dockHow = new javax.swing.JComboBox<String>(homeplanet.core.FtlDock.HOW);
+	/** Attached chosen: what the list shows, unless Gaming Mode fixed it there (the player's own choice kept for Desktop Mode). */
+	private boolean attachedPicked() { return dockHow.isEnabled() ? dockHow.getSelectedIndex() == 1 : homeplanet.core.FtlDock.attachedChosen(); }
 	/** FTL's -directx switch (heromedel, 5.64), beside the docked option: Windows only. */
 	private final JCheckBox directxBox = new JCheckBox("Launch FTL with DirectX", HomePlanet.launchDirectX);
 	/** The screen FTL is set to for a launch outside the dock (heromedel, 5.80), in FTL's own words: Windows only, like docking. */
@@ -164,6 +166,7 @@ public class SettingsDialog extends JDialog {
 		cloud.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
 		body.add(cloud, next(c));
 		if (homeplanet.core.FtlDock.supported()) {
+			boolean windows = System.getProperty("os.name", "").startsWith("Windows"); // -directx is Windows' own (7.14: docking on Linux too)
 			JPanel dockRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 			dockBox.setToolTipText("<html><font color='" + MenuTheme.HTML_ORANGE + "'>(Experimental)</font> Adds an icon beside Launch FTL on the Space Dock: FTL plays in a frame in the station's window,"
 					+ "<br>with the inbox, the reputation and the station's buttons beside it. FTL is set to windowed for it.</html>");
@@ -172,10 +175,12 @@ public class SettingsDialog extends JDialog {
 			dockRow.add(dockBox);
 			dockRow.add(javax.swing.Box.createHorizontalStrut(6));
 			dockRow.add(dockSize);
-			dockRow.add(javax.swing.Box.createHorizontalStrut(6));
-			dockHow.setSelectedIndex(homeplanet.core.FtlDock.attachedChosen() ? 1 : 0);
+			boolean gaming = homeplanet.core.FtlDock.gamingMode();
+			dockHow.setSelectedIndex(homeplanet.core.FtlDock.attachedChosen() || gaming ? 1 : 0);
+			dockHow.setEnabled(!gaming); // Gaming Mode shows one window: attached is the only way there (7.17)
 			dockHow.setToolTipText("<html>As its own window: FTL kept over the station's window by the station.<br>"
 					+ "Attached (testing): FTL's window belongs to the station's, so it stays over it and the station's popups come over both.</html>");
+			dockRow.add(javax.swing.Box.createHorizontalStrut(6));
 			dockRow.add(dockHow);
 			dockRow.add(javax.swing.Box.createHorizontalStrut(8));
 			JLabel experimental = new JLabel("(Experimental)"); // heromedel, 5.38
@@ -183,20 +188,28 @@ public class SettingsDialog extends JDialog {
 			experimental.setToolTipText(dockBox.getToolTipText());
 			dockRow.add(experimental);
 			body.add(dockRow, next(c));
-			directxBox.setToolTipText("<html>FTL draws with Direct3D instead of OpenGL (its own -directx switch).<br>"
-					+ "On some PCs FTL in a window, docked included, loads much faster with it.</html>");
-			JPanel directxRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-			directxRow.add(directxBox);
-			JLabel directxNote = new JLabel("   (may speed up load times in windowed or docked mode)"); // heromedel, 5.71
-			directxNote.setForeground(MenuTheme.GREY_GREEN);
-			directxNote.setToolTipText(directxBox.getToolTipText());
-			directxRow.add(directxNote);
-			body.add(directxRow, next(c));
-			JLabel steamDirectx = new JLabel("<html><div style='width:560px; color:" + MenuTheme.HTML_GREY_GREEN + "'>If also launching through Steam: Steam may ask each time before passing -directx on. "
-					+ "To skip the question: in your Steam library, right-click FTL, choose Properties, then General, and type -directx under Launch Options. "
-					+ "Leave this box off then: Steam adds it every time by itself.</div></html>"); // heromedel's words, 5.72
-			steamDirectx.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
-			body.add(steamDirectx, next(c));
+			if (gaming) {
+				JLabel deck = new JLabel("Steam Deck Gaming Mode: FTL docks attached, and a docked launch starts FTL through the station instead of Steam.");
+				deck.setForeground(MenuTheme.GREY_GREEN);
+				deck.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
+				body.add(deck, next(c));
+			}
+			if (windows) {
+				directxBox.setToolTipText("<html>FTL draws with Direct3D instead of OpenGL (its own -directx switch).<br>"
+						+ "On some PCs FTL in a window, docked included, loads much faster with it.</html>");
+				JPanel directxRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+				directxRow.add(directxBox);
+				JLabel directxNote = new JLabel("   (may speed up load times in windowed or docked mode)"); // heromedel, 5.71
+				directxNote.setForeground(MenuTheme.GREY_GREEN);
+				directxNote.setToolTipText(directxBox.getToolTipText());
+				directxRow.add(directxNote);
+				body.add(directxRow, next(c));
+				JLabel steamDirectx = new JLabel("<html><div style='width:560px; color:" + MenuTheme.HTML_GREY_GREEN + "'>If also launching through Steam: Steam may ask each time before passing -directx on. "
+						+ "To skip the question: in your Steam library, right-click FTL, choose Properties, then General, and type -directx under Launch Options. "
+						+ "Leave this box off then: Steam adds it every time by itself.</div></html>"); // heromedel's words, 5.72
+				steamDirectx.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
+				body.add(steamDirectx, next(c));
+			}
 			JPanel videoRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 			String videoTip = "<html>Written into FTL's own settings each time the station launches it outside the dock, as FTL's Options name them.<br>"
 					+ "Not for docked play: docked, FTL always runs in a window. Unticked, FTL starts as you last set it.</html>";
@@ -211,6 +224,14 @@ public class SettingsDialog extends JDialog {
 			videoRow.add(javax.swing.Box.createHorizontalStrut(10));
 			videoRow.add(vsyncBox);
 			body.add(videoRow, next(c));
+		} else { // shown, not hidden, so the option isn't searched for (7.16)
+			dockBox.setText("Option to Play FTL, docked in the station window"); // no size to choose
+			dockBox.setEnabled(false);
+			body.add(dockBox, next(c));
+			JLabel why = new JLabel("Not available here: playing FTL docked needs Windows, or a Linux desktop that runs X11 programs.");
+			why.setForeground(MenuTheme.GREY_GREEN);
+			why.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
+			body.add(why, next(c));
 		}
 
 		heading(body, c, "Station");
@@ -586,7 +607,7 @@ public class SettingsDialog extends JDialog {
 		if (steamBox.isSelected() != HomePlanet.launchThroughSteam) changed.add("Launch through Steam: " + steamBox.isSelected());
 		boolean dockWas = homeplanet.core.FtlDock.optionOn();
 		if (homeplanet.core.FtlDock.supported() && dockBox.isSelected() != dockWas) changed.add("Option to Play FTL, docked: " + dockBox.isSelected());
-		if (homeplanet.core.FtlDock.supported() && (dockHow.getSelectedIndex() == 1) != homeplanet.core.FtlDock.attachedChosen()) changed.add("FTL docked " + dockHow.getSelectedItem());
+		if (homeplanet.core.FtlDock.supported() && attachedPicked() != homeplanet.core.FtlDock.attachedChosen()) changed.add("FTL docked " + dockHow.getSelectedItem());
 		if (homeplanet.core.FtlDock.supported() && directxBox.isSelected() != HomePlanet.launchDirectX) changed.add("Launch FTL with DirectX: " + directxBox.isSelected());
 		if (homeplanet.core.FtlDock.supported() && (videoBox.isSelected() != homeplanet.core.FtlDock.videoChosen() || videoBox.isSelected()
 				&& (fullscreenBox.getSelectedIndex() != homeplanet.core.FtlDock.fullscreenChosen() || vsyncBox.isSelected() != homeplanet.core.FtlDock.vsyncChosen())))
@@ -630,7 +651,7 @@ public class SettingsDialog extends JDialog {
 		HomePlanet.datsPath = game;
 		HomePlanet.launchThroughSteam = steamBox.isSelected();
 		if (homeplanet.core.FtlDock.supported()) {
-			homeplanet.core.FtlDock.saveChoices(dockBox.isSelected(), (String) dockSize.getSelectedItem(), dockHow.getSelectedIndex() == 1,
+			homeplanet.core.FtlDock.saveChoices(dockBox.isSelected(), (String) dockSize.getSelectedItem(), attachedPicked(),
 					videoBox.isSelected(), fullscreenBox.getSelectedIndex(), vsyncBox.isSelected());
 			HomePlanet.launchDirectX = directxBox.isSelected();
 			if (dockWas && !dockBox.isSelected()) { // FTL's own fullscreen setting back, unless the player has changed it since
@@ -747,7 +768,7 @@ public class SettingsDialog extends JDialog {
 	}
 	private void openFolder(File dir) {
 		try {
-			Desktop.getDesktop().open(dir);
+			homeplanet.core.Links.open(dir);
 		} catch (Exception ex) {
 			JOptionPane.showMessageDialog(this, "The Home Planet Station could not open the folder:\n" + dir.getPath(),
 					"Open folder", JOptionPane.WARNING_MESSAGE);
@@ -893,7 +914,7 @@ public class SettingsDialog extends JDialog {
 			homeplanet.core.Updater.startRebuild(root);
 		} catch (Exception e) {
 			HomePlanet.showErrorDialog("The new construction plans (" + r.version + ") are in place, but the Construction Yard could not be started:\n" + e.getMessage()
-					+ "\n\nClose the station and run \"" + homeplanet.core.Updater.BUILD_BAT + "\" in " + root + ".");
+					+ "\n\nClose the station and run \"" + homeplanet.core.Updater.buildScript() + "\" in " + root + ".");
 			return;
 		}
 		dispose();

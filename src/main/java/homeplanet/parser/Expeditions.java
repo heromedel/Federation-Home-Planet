@@ -521,6 +521,9 @@ public final class Expeditions {
 
 	/** Who's away now. */
 	public static synchronized List<Away> away(Vault v) { return away(read(v)); }
+	/** A crew member away keeps their id in the crew register beside their record (7.20), so they come home as themselves. */
+	static final String FHP_ID = "fhp_id";
+	private static int idOf(String id) { try { return id == null ? -1 : Integer.parseInt(id.trim()); } catch (NumberFormatException e) { return -1; } }
 	private static List<Away> away(Properties p) {
 		List<Away> out = new ArrayList<Away>();
 		for (int i = 0; p.getProperty("away." + i + ".sector") != null; i++) {
@@ -529,7 +532,9 @@ public final class Expeditions {
 				Map<String, String> f = new LinkedHashMap<String, String>();
 				String pre = "away." + i + ".crew." + k + ".";
 				for (String key : p.stringPropertyNames()) if (key.startsWith(pre)) f.put(key.substring(pre.length()), p.getProperty(key));
-				try { crew.add(homeplanet.vault.CrewRecord.crew(f)); } catch (IOException e) { log.warn("A crew member away on an expedition can't be read: {}", e.toString()); }
+				String id = f.remove(FHP_ID); // the station's own: not part of the crew member's record (Long Range Comm. shares those)
+				try { CrewState c = homeplanet.vault.CrewRecord.crew(f); c.setFhpId(idOf(id)); crew.add(c); }
+				catch (IOException e) { log.warn("A crew member away on an expedition can't be read: {}", e.toString()); }
 			}
 			long seed = 0;
 			try { seed = Long.parseLong(p.getProperty("away." + i + ".seed", "0")); } catch (NumberFormatException e) { }
@@ -678,7 +683,10 @@ public final class Expeditions {
 			hold.getCrewList().remove(mine);
 			Map<String, String> f = homeplanet.vault.CrewRecord.of(mine);
 			for (Map.Entry<String, String> e : f.entrySet()) p.setProperty("away." + i + ".crew." + k + "." + e.getKey(), e.getValue());
-			asLeft.add(homeplanet.vault.CrewRecord.crew(f));
+			if (mine.getFhpId() >= 0) p.setProperty("away." + i + ".crew." + k + "." + FHP_ID, Integer.toString(mine.getFhpId())); // who they are, home again (7.20)
+			CrewState left = homeplanet.vault.CrewRecord.crew(f);
+			left.setFhpId(mine.getFhpId());
+			asLeft.add(left);
 			k++;
 		}
 		Result r = roll(sector, asLeft, new Random(seed));

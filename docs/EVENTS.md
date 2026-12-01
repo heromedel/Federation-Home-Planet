@@ -142,7 +142,7 @@ written (the writer never refuses one), but it is a bug to leave it undocumented
 | `BLUEPRINT` | `what` (`restored_from_backup`), `blueprint` | "PLAYER_SHIP_X_HP restored from its backup ..." |
 | `BLUEPRINTS` | `changes`, `detail.n` | "3 change(s)" |
 | `CLEAN` | `count`, `detail.n` (the blueprints removed) | "Removed 2 unused blueprint(s)" |
-| `PATCH` | `ok`, `mods`, `launched_ftl`, `exit`, `detail.n` (the mods) | "Patched 2 mods with Slipstream" |
+| `PATCH` | `ok`, `mods`, `launched_ftl`, `exit`, `started` (false: Slipstream never ran, FTL untouched; 7.18), `detail.n` (the mods) | "Patched 2 mods with Slipstream" |
 
 ### Expeditions, the infirmary, Captain's Quarters, the repair job
 

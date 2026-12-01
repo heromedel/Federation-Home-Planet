@@ -56,10 +56,10 @@ public final class AwayCrew {
 	}
 	private static String key(CrewState c) { return c.getName() + "/" + (c.getRace() == null ? "human" : c.getRace().getId()); }
 	/**
-	 * BAND-AID: the station's records know a crew member by name and race, so two of a name and race
-	 * get mixed up. Until crew who are away leave the Cargo Hold's save (the real fix), this mark tells namesakes apart:
-	 * sex, colouring and the service record, none of which change while they sit in the hold. Records keep it beside the
-	 * name; a record without one (from before) matches any namesake, as it always did.
+	 * Crew are told apart by their id in the crew register (7.20, kept in the Cargo Hold's file and the infirmary's).
+	 * This mark is the fallback for a record or a crew member without one yet: sex, colouring and the service record,
+	 * none of which change while they sit in the hold, kept beside the name. A record without a mark (from before
+	 * marks) matches any namesake, as it always did.
 	 */
 	static String mark(CrewState c) {
 		StringBuilder t = new StringBuilder();
@@ -85,7 +85,7 @@ public final class AwayCrew {
 	/** The infirmary's file (infirmary/infirmary.xml; infirmary.txt at the fleet's root before 5.85). */
 	public static File infirmaryFile(Vault v) { return new File(v.infirmaryDir(), "infirmary.xml"); }
 	public static final String INFIRMARY_NOTE = "Crew hurt on expeditions, and when they're on their feet again";
-	/** A crew member laid up: they stay in the Cargo Hold's save, but can't be sent or moved until their time is up. */
+	/** A crew member laid up: they stay in the Cargo Hold, but can't be sent or moved until their time is up. */
 	public static final class Patient {
 		public final String name, race;
 		public final int until;
@@ -93,27 +93,48 @@ public final class AwayCrew {
 		final int drained;
 		/** Their {@link #mark}, or null for a record from before marks (it matches any namesake). */
 		final String mark;
-		Patient(String name, String race, int until, int drained, String mark) { this.name = name; this.race = race; this.until = until; this.drained = drained; this.mark = mark; }
+		/** Their id in the crew register (7.20), or -1 for a record from before ids or a crew member not yet given one. */
+		final int id;
+		Patient(String name, String race, int until, int drained, String mark, int id) { this.name = name; this.race = race; this.until = until; this.drained = drained; this.mark = mark; this.id = id; }
 		String key() { return name + "/" + race; }
-		/** Is this crew member the one laid up: a namesake with the mark, or any namesake for a record without one. */
-		boolean is(CrewState c) { return key().equals(AwayCrew.key(c)) && (mark == null || mark.equals(AwayCrew.mark(c))); }
+		/**
+		 * Is this crew member the one laid up? By id when both have one (7.20): two alike to the last detail stay apart.
+		 * Else as before: a namesake with the mark, or any namesake for a record without one.
+		 */
+		boolean is(CrewState c) {
+			if (id >= 0 && c.getFhpId() >= 0) return id == c.getFhpId();
+			return key().equals(AwayCrew.key(c)) && (mark == null || mark.equals(AwayCrew.mark(c)));
+		}
 	}
 	public static synchronized List<Patient> infirmary(Vault v) {
 		List<Patient> out = new ArrayList<Patient>();
 		Properties p = Store.read(infirmaryFile(v));
-		for (int i = 0; p.getProperty(i + ".name") != null; i++) out.add(new Patient(p.getProperty(i + ".name"), p.getProperty(i + ".race", "human"), Store.num(p, i + ".until", 0), Store.num(p, i + ".drained", 0), p.getProperty(i + ".mark")));
+		for (int i = 0; p.getProperty(i + ".name") != null; i++) out.add(new Patient(p.getProperty(i + ".name"), p.getProperty(i + ".race", "human"), Store.num(p, i + ".until", 0), Store.num(p, i + ".drained", 0), p.getProperty(i + ".mark"), Store.num(p, i + ".id", -1)));
 		return out;
 	}
 	/** Is this crew member laid up in the infirmary? */
 	public static boolean laidUp(Vault v, CrewState c) { return isLaidUp(laidUpKeys(v), c); }
-	/** Everyone laid up, for a list of crew to check against with {@link #isLaidUp} (one read of the infirmary): name/race|mark, or |* for a record without a mark. */
+	/**
+	 * Everyone laid up, for a list of crew to check against with {@link #isLaidUp} (one read of the infirmary): #id for a
+	 * patient with an id (7.20), and name/race|mark (|* without a mark) for any; a crew member with an id is checked by id
+	 * against patients who have one, and by looks only against those who don't.
+	 */
 	public static Set<String> laidUpKeys(Vault v) {
 		Set<String> out = new HashSet<String>();
-		for (Patient x : infirmary(v)) out.add(x.key() + "|" + (x.mark == null ? "*" : x.mark));
+		for (Patient x : infirmary(v)) {
+			String look = x.key() + "|" + (x.mark == null ? "*" : x.mark);
+			if (x.id >= 0) { out.add("#" + x.id); out.add("@" + look); } // @: whoever has no id yet still matches by looks
+			else out.add(look);
+		}
 		return out;
 	}
 	/** Is this crew member among those laid up ({@link #laidUpKeys})? */
-	public static boolean isLaidUp(Set<String> laidUp, CrewState c) { return laidUp.contains(key(c) + "|" + mark(c)) || laidUp.contains(key(c) + "|*"); }
+	public static boolean isLaidUp(Set<String> laidUp, CrewState c) {
+		String look = key(c) + "|" + mark(c), any = key(c) + "|*";
+		if (laidUp.contains(look) || laidUp.contains(any)) return true; // a patient from before ids: by looks, as always
+		if (c.getFhpId() >= 0) return laidUp.contains("#" + c.getFhpId());
+		return laidUp.contains("@" + look) || laidUp.contains("@" + any);
+	}
 	/** Lays a crew member up in the infirmary (into its file's properties, written with the Cargo Hold). */
 	private static void admit(Properties p, CrewState c, int now, Random rng) {
 		int i = 0;
@@ -123,6 +144,7 @@ public final class AwayCrew {
 		p.setProperty(i + ".until", Integer.toString(now + HEAL_MIN + rng.nextInt(HEAL_MAX - HEAL_MIN + 1)));
 		p.setProperty(i + ".drained", Integer.toString(now));
 		p.setProperty(i + ".mark", mark(c));
+		if (c.getFhpId() >= 0) p.setProperty(i + ".id", Integer.toString(c.getFhpId())); // who exactly (7.20)
 	}
 	/**
 	 * The station's care, at each look: crew hurt in the game, in the Cargo Hold or aboard a docked ship (never the
@@ -172,7 +194,7 @@ public final class AwayCrew {
 			}
 		} catch (IOException e) { log.warn("Could not tend the station's crew: {}", e.toString()); return new ArrayList<String>(); }
 		// those whose time is up are let go (any no longer in the Cargo Hold, retired or moved, quietly)
-		for (int i = 0; i < keep.size(); i++) { q.setProperty(i + ".name", keep.get(i).name); q.setProperty(i + ".race", keep.get(i).race); q.setProperty(i + ".until", Integer.toString(keep.get(i).until)); q.setProperty(i + ".drained", Integer.toString(now)); if (keep.get(i).mark != null) q.setProperty(i + ".mark", keep.get(i).mark); }
+		for (int i = 0; i < keep.size(); i++) { q.setProperty(i + ".name", keep.get(i).name); q.setProperty(i + ".race", keep.get(i).race); q.setProperty(i + ".until", Integer.toString(keep.get(i).until)); q.setProperty(i + ".drained", Integer.toString(now)); if (keep.get(i).mark != null) q.setProperty(i + ".mark", keep.get(i).mark); if (keep.get(i).id >= 0) q.setProperty(i + ".id", Integer.toString(keep.get(i).id)); }
 		try { writeProps(infirmaryFile(v), q, INFIRMARY_NOTE); } catch (IOException e) { log.warn("Could not write the infirmary: {}", e.toString()); }
 		for (String n : back) StationLog.entry("EXPEDITION", n + " is out of the infirmary", null, homeplanet.core.Event.of("EXPEDITION").put("what", "out_of_infirmary").put("crew", n));
 		return back;
