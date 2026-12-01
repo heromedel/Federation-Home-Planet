@@ -9,16 +9,24 @@ sent out on expeditions.
 WHAT YOU NEED
 
 - FTL: Faster Than Light 1.6 (Steam, GOG or Humble).
-- Windows.
+- Windows, or Linux (the Steam Deck's Desktop Mode included).
 - Java 8 or newer. If it isn't on your computer, the station offers to get it for you.
 
 
 STARTING THE STATION
 
+On Windows:
 1. Unzip this folder anywhere you like.
 2. Double-click "Federation Home Planet Interface.bat".
 
-If no Java is found, the window offers two choices:
+On Linux:
+1. Unzip this folder anywhere you like.
+2. Open a terminal in the "Linux" folder and type:  sh "Federation Home Planet Interface.sh"
+   (The first time it has to be started this way, because a zip made on Windows doesn't mark the file as runnable.)
+If no Java is found, it offers to download one into a "java" folder in the Linux folder. Nothing is installed, and
+deleting that folder removes it.
+
+On Windows, if no Java is found, the window offers two choices:
   1: Download Java just for the station, into a "java" folder beside it. Nothing is installed, and deleting
      that folder removes it.
   2: Download and install Java for the whole computer.

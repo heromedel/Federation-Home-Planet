@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title The Federation Home Planet Station - Release
 rem Makes a release (6.51): builds the jar with the Construction Yard, then puts together a clean folder with only what
 rem a player needs, and a zip of it to upload:
-rem   Release\Federation Home Planet <version>\  the jar and the Interface (which finds Java, or offers to get it),
+rem   Release\Federation Home Planet <version>\  the jar and the Interface .bat; the Linux one in Linux\ (each finds Java, or offers to get it),
 rem     Documents\                               README.txt (docs\README for players.txt), User-Manual.txt and .html,
 rem                                              changes.txt, LICENSE.txt and CREDITS.txt (heromedel, 6.82: the reading
 rem                                              in a folder of its own; the station reads its own copies from inside the jar)
@@ -50,6 +50,10 @@ for %%f in ("Current Build\Federation Home Planet.jar" "Current Build\Federation
 	copy /y %%f "%OUT%\" >nul 2>&1
 	if not exist "%OUT%\%%~nxf" ( echo %%~f couldn't be copied into the release. & goto :failed )
 )
+rem the Linux starter in a Linux folder of its own (7.19)
+mkdir "%OUT%\Linux"
+copy /y "Current Build\Linux\Federation Home Planet Interface.sh" "%OUT%\Linux\" >nul 2>&1
+if not exist "%OUT%\Linux\Federation Home Planet Interface.sh" ( echo The Linux Interface couldn't be copied into the release. & goto :failed )
 rem the player's text files open in Notepad: the players' readme, the license as it is, the credits without their Markdown marks
 set "DOCS=%OUT%\Documents"
 copy /y "docs\README for players.txt" "%DOCS%\README.txt" >nul 2>&1

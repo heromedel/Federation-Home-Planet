@@ -84,6 +84,9 @@ public final class CrewRegister {
 		Map<String, String> fields;
 		final boolean male;
 		final int[] counts;
+		/** In the Cargo Hold (7.20): the crew member as its file has them, and the register's id the file gives them (-1 none yet). */
+		CrewState crew;
+		int id = -1;
 		Found(String name, String race, boolean male, String tints, int[] counts, String place, String where) {
 			this.name = name; this.race = race; this.male = male; this.tints = tints; this.counts = counts; this.record = counts == null ? "" : join(counts);
 			this.place = place; this.where = where;
@@ -372,21 +375,30 @@ public final class CrewRegister {
 	 * as one protection note; a file that wouldn't change isn't written. The traded crew's files just taken in go in the same note ({@code arrivedUsed}, 6.87: deleted after the note before, so a stop
 	 * between could have taken them in twice).
 	 */
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen) throws IOException { write(v, members, histLen, masterLen, Collections.<File>emptyList()); }
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed) throws IOException {
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen) throws IOException { write(v, members, histLen, masterLen, Collections.<File>emptyList(), null); }
+	/**
+	 * The crew files and the register in one note, with the Cargo Hold's file when the ids it gives its crew changed
+	 * ({@code hold}, 7.20): written only if the hold is still as it was read, else its ids wait for the next look.
+	 */
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.Copy hold) throws IOException {
+		try { write(v, members, histLen, masterLen, arrivedUsed, hold, true); }
+		catch (Vault.StaleException e) { write(v, members, histLen, masterLen, arrivedUsed, hold, false); }
+	}
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.Copy hold, boolean withHold) throws IOException {
 		Map<Integer, File> have = crewFiles(v);
-		ActionProtection.Note n = ActionProtection.begin(v, "CREW_REGISTER");
+		Vault.Transaction tx = v.begin("CREW_REGISTER");
 		for (Member m : members) {
 			File to = fileFor(v, m), was = have.get(m.id);
 			byte[] bytes = crewXml(m, histLen);
-			if (was != null && !was.getAbsoluteFile().equals(to.getAbsoluteFile())) n.delete(was);
-			if (was == null || !was.getAbsoluteFile().equals(to.getAbsoluteFile()) || !java.util.Arrays.equals(SafeFiles.read(was), bytes)) n.replace(to, bytes);
+			if (was != null && !was.getAbsoluteFile().equals(to.getAbsoluteFile())) tx.delete(was);
+			if (was == null || !was.getAbsoluteFile().equals(to.getAbsoluteFile()) || !java.util.Arrays.equals(SafeFiles.read(was), bytes)) tx.put(to, bytes);
 		}
 		byte[] reg = registerText(members, histLen, masterLen).getBytes(StandardCharsets.UTF_8);
 		File rf = registerFile(v);
-		if (!rf.isFile() || !java.util.Arrays.equals(SafeFiles.read(rf), reg)) n.replace(rf, reg);
-		for (File f : arrivedUsed) n.delete(f);
-		n.commit();
+		if (!rf.isFile() || !java.util.Arrays.equals(SafeFiles.read(rf), reg)) tx.put(rf, reg);
+		for (File f : arrivedUsed) tx.delete(f);
+		if (hold != null && withHold) tx.put(v.storageEntry(), hold.save, hold.hash);
+		tx.commit();
 	}
 	/**
 	 * Everyone found where they are, matched to the register, and what changed written down. Run as the station takes
@@ -398,7 +410,8 @@ public final class CrewRegister {
 		catch (Throwable t) { log.warn("The crew register could not take stock: {}", t.toString()); }
 	}
 	private static void sweepNow(Vault v) throws IOException {
-		List<Found> found = findAll(v);
+		Vault.Copy[] holdCopy = new Vault.Copy[1];
+		List<Found> found = findAll(v, holdCopy);
 		if (found == null) return;
 		boolean fresh = !registerFile(v).isFile();
 		List<Member> members = members(v);
@@ -422,6 +435,11 @@ public final class CrewRegister {
 		Collections.sort(pairs, new Comparator<int[]>() { public int compare(int[] a, int[] b) { return a[0] != b[0] ? b[0] - a[0] : a[2] - b[2]; } });
 		Member[] matchOf = new Member[found.size()];
 		boolean[] taken = new boolean[open.size()];
+		// the Cargo Hold's file names who each of its crew is (7.20): no guessing, so two alike to the last detail stay apart
+		for (int i = 0; i < found.size(); i++) {
+			if (found.get(i).id < 0) continue;
+			for (int j = 0; j < open.size(); j++) if (!taken[j] && open.get(j).id == found.get(i).id) { matchOf[i] = open.get(j); taken[j] = true; break; }
+		}
 		for (int[] p : pairs) {
 			if (matchOf[p[1]] != null || taken[p[2]]) continue;
 			matchOf[p[1]] = open.get(p[2]);
@@ -511,12 +529,18 @@ public final class CrewRegister {
 
 		if (fresh) for (Member m : members) if (m.events.isEmpty() && m.status == Status.PRESENT) m.events.add(new Event(today, "On the station's records from this day, " + m.where + "."));
 		if (renamedShips(v, hist, members)) changed = true;
-		if (changed || seen[0] != histLen || seen[1] != masterLen || !arrivedUsed.isEmpty()) write(v, members, histLen, masterLen, arrivedUsed);
+		// the Cargo Hold's crew given the ids they were matched to, for every look after this one (7.20)
+		boolean holdIds = false;
+		for (int i = 0; i < found.size(); i++) {
+			Found x = found.get(i);
+			if (x.crew != null && memberOf[i] != null && x.crew.getFhpId() != memberOf[i].id) { x.crew.setFhpId(memberOf[i].id); holdIds = true; }
+		}
+		if (changed || holdIds || seen[0] != histLen || seen[1] != masterLen || !arrivedUsed.isEmpty()) write(v, members, histLen, masterLen, arrivedUsed, holdIds ? holdCopy[0] : null);
 	}
 	private static int nextId(List<Member> members) { int n = 1; for (Member m : members) n = Math.max(n, m.id + 1); return n; }
 
 	/** Everyone, everywhere; null if any place couldn't be read just now. */
-	private static List<Found> findAll(Vault v) {
+	private static List<Found> findAll(Vault v, Vault.Copy[] holdCopy) {
 		List<Found> out = new ArrayList<Found>();
 		Ship b = v.boarded();
 		List<Ship> ships = new ArrayList<Ship>();
@@ -534,9 +558,11 @@ public final class CrewRegister {
 		}
 		Ship hold = v.storageEntry();
 		if (hold != null && v.fileOf(hold).isFile()) {
-			SavedGameState gs = hold.save();
-			if (gs == null || gs.getPlayerShip() == null) return null;
-			for (CrewState c : homeplanet.parser.SaveHelper.getOwnCrew(gs.getPlayerShip())) out.add(found(c, "hold", "in the Cargo Hold"));
+			Vault.Copy hc; // a copy of its own, fingerprinted, so the ids given its crew can be written back safely
+			try { hc = v.readCopy(hold); } catch (IOException e) { return null; } // unreadable now (being saved): nothing changes this look
+			if (hc.save == null || hc.save.getPlayerShip() == null) return null;
+			holdCopy[0] = hc;
+			for (CrewState c : homeplanet.parser.SaveHelper.getOwnCrew(hc.save.getPlayerShip())) { Found x = found(c, "hold", "in the Cargo Hold"); x.crew = c; x.id = c.getFhpId(); out.add(x); }
 		}
 		Properties asg; // the file as it stands, without Expeditions' lock: never taken while taking stock
 		try { asg = homeplanet.parser.Expeditions.asIs(v); } catch (IOException e) { return null; }

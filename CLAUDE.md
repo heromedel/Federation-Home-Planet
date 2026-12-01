@@ -223,8 +223,22 @@ For example:
 - `Tools and Harness/harness2/`: the regression harness (Claude's test bench, not a user tool).
 - `Build The Federation Home Planet Station.bat`: the Windows build (downloads a JDK and Maven into `tools\` once; the jar goes to
   `Current Build\`).
+- `Current Build/Linux/Federation Home Planet Interface.sh` (7.13; in the Linux folder since 7.19, as in releases): the Linux
+  Interface (the Steam Deck's Desktop Mode included), the .bat's twin: it finds Java or downloads a portable one into
+  `Linux/java/` (SteamOS has none and keeps its system locked), and starts the station from the jar's folder one up; Java's
+  own output goes to `logs/interface.log`, and a start that fails says so (7.15).
+  `Linux/Build The Federation Home Planet Station.sh` (7.19): the Construction Yard's twin, the same menu and the same
+  `update` and `build` modes (its own JDK and Maven in `tools/`, the prune and the put-back); Check for Updates starts it in
+  a terminal on Linux (`Updater.buildScript`). A change to one Construction Yard is made to both. Kept with
+  Unix line endings (`.gitattributes`). Steam's other libraries (an SD card, a second drive) come from `core/SteamLibraries`,
+  links and folders open through `core/Links` (xdg-open where Java can't). Docking FTL on Linux (7.14) is `core/X11Windows`,
+  the same window calls `FtlDock.WindowCalls` names, made with X11's own (a Wayland desktop's XWayland too, 7.16). The attached way on Linux (7.17) puts FTL's window inside the
+  station's (let go of before that window closes); the Steam Deck's Gaming Mode (`FtlDock.gamingMode`) always docks that way,
+  FTL started by the station with FTL's Steam app id, since gamescope shows one window and switches to games Steam starts.
+  On Linux the station starts programs with Java's FORK way (7.18, set first thing in `main`): under Steam, Java's spawn
+  helper can die. In Gaming Mode `core/Links` asks before opening anything outside the station, and says how to come back.
 - `Build A Release.bat` (6.51): builds through the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version>\`
-  (the jar and the Interface on top; in a `Documents` folder beside them (6.82), as .txt for Notepad: the players' readme `docs/README for players.txt`, McCarthy's `User-Manual.txt` and `User-Manual.html` (6.67, 6.76), `changes.txt` (6.82; on this branch without the 6.0 conversion's line), LICENSE, CREDITS without
+  (the jar and the Interface on top (the Windows .bat; the Linux .sh in a `Linux` folder, 7.19); in a `Documents` folder beside them (6.82), as .txt for Notepad: the players' readme `docs/README for players.txt`, McCarthy's `User-Manual.txt` and `User-Manual.html` (6.67, 6.76), `changes.txt` (6.82; on this branch without the 6.0 conversion's line), LICENSE, CREDITS without
   its Markdown marks) and its zip; in a clone it tags the commit `release-<version>` locally
   (heromedel, 6.62: never pushed; git from the PATH or GitHub Desktop's own copy; none in a zip download, so no tag). The Interface finds Java (`java\` beside it, `..\tools\jdk`,
   JAVA_HOME, the PATH, Program Files) or offers a portable Java runtime in `java\` or Adoptium's installer.

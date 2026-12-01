@@ -16,6 +16,7 @@ public class AsgT { public static void main(String[] a) throws Exception {
  twoDueAtOnce(v);
  prizes(v);
  twoPrizesOneDay(v);
+ twins(v);
  experience(v);
  skillOnRoll();
  roles();
@@ -401,6 +402,42 @@ public class AsgT { public static void main(String[] a) throws Exception {
   return r;
  }
  /** Two hijacked ships won by details sent on the same day: two prizes, two files (5.20: the renumbered one wrote over the first's). */
+ /**
+  * Two crew alike to the last detail (7.20): two Engi of one name, no colours, no record. One is laid up after an
+  * expedition; the other stays free, by the id the Cargo Hold's file gives each, and stays free after a fresh look.
+  */
+ static void twins(Vault v) throws Exception {
+  for (Expeditions.Pending x : Expeditions.pending(v)) Expeditions.decline(v, x);
+  AwayCrew.infirmaryFile(v).delete(); // ExpT.hold empties the hold, patients and all, which no player can: start with nobody laid up
+  ExpT.hold(v, "engi", "engi", "human");
+  Vault.Copy c = v.readCopy(v.storage());
+  List<CrewState> l = c.save.getPlayerShip().getCrewList();
+  for (int i = 0; i < 2; i++) { l.get(i).setName("Twin"); l.get(i).setMale(true); }
+  v.begin().put(v.storage(), c.save, c.hash).commit();
+  CrewRegister.sweep(v);
+  String file = new String(SafeFiles.read(v.fileOf(v.storage())), "UTF-8");
+  List<CrewState> hold = AwayCrew.holdCrew(v);
+  int id0 = hold.get(0).getFhpId(), id1 = hold.get(1).getFhpId();
+  Setup.chk("T: the Cargo Hold's file gives each its own id (" + id0 + ", " + id1 + ")", id0 >= 0 && id1 >= 0 && id0 != id1 && file.contains("id=\"" + id0 + "\"") && file.contains("id=\"" + id1 + "\""));
+  CrewState gone = null; for (CrewState x : hold) if (x.getName().equals("Twin")) { gone = x; break; }
+  int goneId = gone.getFhpId();
+  Expeditions.send(v, Expeditions.board(v).get(0).slot, Collections.singletonList(gone), new Random(3));
+  Expeditions.Away a = null; for (Expeditions.Away x : Expeditions.away(v)) if (x.names().contains("Twin")) a = x;
+  Setup.chk("T: one Twin away keeps her id (" + goneId + ")", a != null && a.crew.get(0).getFhpId() == goneId);
+  while (v.beaconsSeen() < a.until) v.countBeacon();
+  Expeditions.Result r = Expeditions.roll("pirate", a.crew, new Random(1));
+  for (Expeditions.Fate f : r.fates) { f.died = false; f.captured = false; f.infirmary = true; f.band = 1; f.item = null; }
+  r.prize = null; r.supply = null;
+  Expeditions.bringHome(v, a, r);
+  List<CrewState> free = AwayCrew.holdCrew(v);
+  StringBuilder names = new StringBuilder(); for (CrewState x : free) names.append(x.getName()).append('#').append(x.getFhpId()).append(' ');
+  boolean otherFree = false; for (CrewState x : free) if (x.getName().equals("Twin") && x.getFhpId() != goneId) otherFree = true;
+  Setup.chk("T: one Twin laid up, the other free to send [" + names.toString().trim() + "]", free.size() == 2 && otherFree);
+  CrewRegister.sweep(v);
+  free = AwayCrew.holdCrew(v);
+  otherFree = false; for (CrewState x : free) if (x.getName().equals("Twin") && x.getFhpId() != goneId) otherFree = true;
+  Setup.chk("T: and still after the register looks again", free.size() == 2 && otherFree);
+ }
  static void twoPrizesOneDay(Vault v) throws Exception {
   int junked = v.junked().size();
   for (int i = 0; i < 2; i++) Expeditions.send(v, Expeditions.board(v).get(0).slot, ExpT.hold(v, "rock", "engi"), new Random(10 + i));

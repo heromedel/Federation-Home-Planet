@@ -1378,6 +1378,9 @@ public final class Vault {
 	 * those replacements fails, the files already replaced get their old contents back.
 	 */
 	public final class Transaction {
+		/** The protection note's kind: what the action is, told at start-up if it was left unfinished. */
+		private final String kind;
+		Transaction(String kind) { this.kind = kind; }
 		private final Map<Ship, SavedGameState> pending = new LinkedHashMap<Ship, SavedGameState>();
 		private final Map<Ship, String> expected = new LinkedHashMap<Ship, String>();
 		private final Map<File, byte[]> extra = new LinkedHashMap<File, byte[]>();
@@ -1439,7 +1442,7 @@ public final class Vault {
 				for (Map.Entry<Ship, SavedGameState> e : pending.entrySet()) bytes.put(fileOf(e.getKey()), bytesOf(e.getKey(), e.getValue()));
 				bytes.putAll(extra);
 				// one journal note (5.71): every file's new bytes wait beside it, then each is replaced in one move; a failure puts the rest back
-				ActionProtection.Note note = ActionProtection.begin(Vault.this, "SAVE");
+				ActionProtection.Note note = ActionProtection.begin(Vault.this, kind);
 				for (Map.Entry<File, byte[]> e : bytes.entrySet()) note.replace(e.getKey(), e.getValue());
 				for (Map.Entry<Ship, SavedGameState> e : arriving.entrySet()) { // her folder is made with her files (the note's own new bytes beside them)
 					Ship s = e.getKey();
@@ -1460,7 +1463,9 @@ public final class Vault {
 			for (Runnable r : after) r.run();
 		}
 	}
-	public Transaction begin() { return new Transaction(); }
+	public Transaction begin() { return new Transaction("SAVE"); }
+	/** The same, its note named for what it does (the crew register's own write, 7.20). */
+	Transaction begin(String kind) { return new Transaction(kind); }
 
 	// ---- moving ships about ----
 

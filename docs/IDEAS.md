@@ -232,6 +232,44 @@ housekeeping) and each reader decide where to show them, by a few general rules 
 the entry naming its place (a placement written into old entries could never be changed; heromedel's point). It stops
 at files that move or change shape: those are a conversion, and a strip.
 
+## Idea P: the station's art in Steam's library (noted 7.18)
+
+From heromedel, on the Steam Deck: is there a way to fetch or include the Steam banner, icon and such, so the station shows
+them by itself once added to Steam?
+
+- **Ai-Generated-Proposal (7.18):** Steam keeps a non-Steam game's art as plain pictures in its folder, under
+  `userdata/<Steam id>/config/grid/`, named by the number Steam gave the shortcut (in `shortcuts.vdf`). Five pictures:
+  the tall cover (600x900), the wide one (920x430), the banner behind the game's page (1920x620), a logo over it, and the
+  icon. Tools such as SteamGridDB and Steam ROM Manager work this way.
+- **Ai-Generated-Proposal (7.18):** A Settings button, "Show the station's art in Steam": it finds the station's own
+  entry among the non-Steam games, copies its pictures into that folder (adding files only, never editing Steam's list)
+  and says to restart Steam. With no entry yet, it says to add the station to Steam first. Windows and Linux alike.
+- **Ai-Generated-Proposal (7.18):** The pictures go in the jar beside the station's icon (which already goes up to
+  256 pixels). They must be the station's own art, never FTL's: the repo is public. The art is the real work, not the
+  code; a first version could put in only the icon.
+- **Ai-Generated-Proposal (7.18):** Later, if wanted: the button also adds the station to Steam itself, with Steam
+  closed, so no player does it by hand. That edits Steam's list, so it would be a step of its own.
+
+## Idea Q: an augment with no room kept aboard until a store (noted 7.19)
+
+From heromedel:
+
+    Shipping an augment from the middle of space to the inbox makes no sense.
+
+    But if the save watcher that catches the augment for shipment instead wrote it into the save as a tag, like
+    stored.augment.zoltanshield = quantity, then when the ship reaches a store, a message can arrive like "Augment in
+    deep storage transferred to cargo bay." or something like that.
+
+    Maybe a setting in the menu like:
+
+    Additional Augments With No Room: Lost > Stored until you reach a store > Shipped immediately
+
+Notes: today (`vault/Overflow`), when FTL offers a fourth augment away from a store, the station notes the four, and
+whichever FTL throws away is shipped home as a parcel the inbox delivers. The tag would be one of FTL's state variables,
+the names with a whole number that FTL keeps in a save untouched (the station's ship mark already uses them,
+`vault/ShipMark`); the watcher would see the ship reach a store (FTL's save says whether the beacon has one) and send
+the augment on then. "Shipped immediately" is what happens now; "Lost" would be FTL's own way.
+
 ## When we get to them
 
 Idea A first: the mechanism is small (a Reply button, a choice, a countdown in beacons), and then each chain is just

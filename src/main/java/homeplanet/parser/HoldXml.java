@@ -26,6 +26,9 @@ import net.blerf.ftl.parser.SavedGameParser.WeaponState;
  * every reader of the hold works as it did; only the file is new. Supplies, weapons, drones, augments and cargo are
  * written by name; each crew member by name, race, skills and record, with FTL's own bytes for her beside them (her
  * looks and the rest), which the named values overrule when someone has edited them by hand.
+ *
+ * This is the station's own format: it does not need to match FTL's save, and may keep whatever the station needs beside
+ * FTL's data (7.20, heromedel: a crew member's id first). Only a ship's real save has to be FTL's.
  */
 public final class HoldXml {
 	private HoldXml() {}
@@ -66,6 +69,7 @@ public final class HoldXml {
 			ByteArrayOutputStream raw = new ByteArrayOutputStream();
 			p.writeCrewMember(raw, c, format);
 			b.append("\t<crew name=\"").append(XmlText.attr(c.getName())).append("\" race=\"").append(XmlText.attr(c.getRace().getId()))
+				.append(c.getFhpId() >= 0 ? "\" id=\"" + c.getFhpId() : "") // the crew register's id (7.20): who this is, beyond name and looks
 				.append("\" sex=\"").append(c.isMale() ? "male" : "female").append("\" health=\"").append(c.getHealth())
 				.append("\" pilot=\"").append(c.getPilotSkill()).append("\" engines=\"").append(c.getEngineSkill()).append("\" shields=\"").append(c.getShieldSkill())
 				.append("\" weapons=\"").append(c.getWeaponSkill()).append("\" repair=\"").append(c.getRepairSkill()).append("\" combat=\"").append(c.getCombatSkill())
@@ -123,6 +127,7 @@ public final class HoldXml {
 		}
 		if (c == null) { c = new CrewState(); c.setPlayerControlled(true); c.setHealth(100); }
 		if (e.hasAttribute("name")) c.setName(e.getAttribute("name"));
+		c.setFhpId(num(e.getAttribute("id"), -1)); // none in a file from before 7.20: the register gives one at its next look
 		CrewType race = CrewType.findById(e.getAttribute("race"));
 		if (race != null) c.setRace(race);
 		if (e.hasAttribute("sex")) c.setMale(!"female".equals(e.getAttribute("sex")));

@@ -1226,6 +1226,7 @@ public class SpaceDockUI extends JPanel implements ActionListener {
 		}
 		if (!homeplanet.core.FtlDock.alive()) { endDock(); return; } // FTL closed
 		if (homeplanet.core.FtlDock.inFront()) liftFtl(); // Alt+Tab straight to FTL: the station comes up under it, no other program round it (heromedel, 5.43)
+		homeplanet.core.FtlDock.followPointer(); // attached on Linux: the keyboard where the pointer is (7.17)
 	}
 	/**
 	 * FTL starting up can put the station's window back to its old size (seen under Wine, 5.32): for its first 45 seconds

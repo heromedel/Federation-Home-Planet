@@ -119,6 +119,15 @@ asks where FTL is (the folder with `ftl.dat`) and where the saves are. Quit FTL 
 the Cargo Bay. Keep the station open while you play: it notices FTL's saves as they're written (for the ships' logs and
 final victories) and takes stock when you switch back to it.
 
+On Linux, the Steam Deck's Desktop Mode included, `Linux/Federation Home Planet Interface.sh` does the same. The first time,
+run it with `sh "Federation Home Planet Interface.sh"` from the Linux folder, since a zip made on Windows doesn't mark it as
+runnable. With no Java on the computer it offers to download one into a `java` folder in the Linux folder, as SteamOS has
+none. From the source, `Linux/Build The Federation Home Planet Station.sh` is the Construction Yard's twin: it builds the
+station the same way. Playing FTL docked in the
+station's window works on Linux desktops that run X11 programs, Wayland desktops with XWayland included (the Steam Deck's
+Desktop Mode is one). In the Deck's Gaming Mode, FTL docks attached: the station starts FTL itself, not through Steam,
+and places it inside its own window, the one window Gaming Mode shows.
+
 If your FTL is the Steam version, turn off Steam Cloud for FTL (in your Steam library, right-click FTL, Properties,
 General): it can bring back an old copy of a docked ship, or an old FTL profile.
 
@@ -128,7 +137,7 @@ run puts a fresh `Federation Home Planet.jar` in `Current Build\`, then offers t
 `mvn package` → `target/Federation Home Planet.jar`.
 
 To make a release, double-click `Build A Release.bat`: it builds the jar, then puts `Release\Federation Home Planet
-<version>\` together with only the jar and the Interface, and beside them a `Documents` folder (the players' `README.txt`
+<version>\` together with only the jar and the Interface (the Linux starter in a `Linux` folder), and beside them a `Documents` folder (the players' `README.txt`
 (from `docs/README for players.txt`), the two manuals, `changes.txt`, `LICENSE.txt` and `CREDITS.txt`), and zips it to upload
 (from a GitHub Desktop clone it also tags the commit `release-<version>` on your computer, so you can find the code each release was made from; nothing is pushed). A player needs nothing else: the Interface finds Java on their
 computer, or offers to download one just for the station (into a `java` folder beside it, no install) or to install

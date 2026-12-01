@@ -40,7 +40,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);text-al
 @media print{body{background:#fff;color:#000}nav.toc,figure img{border-color:#999}}
 </style></head><body><main>
 <header id="top"><div class="eyebrow">Issued by The Federation Home Planet</div><h1>The Home Planet Station</h1>
-<p>User Manual, version 7.12</p>
+<p>User Manual, version 7.22</p>
 <p>To see which version of the station you have, open <span class="ui">SETTINGS</span> and choose the About tab. If it is newer than this manual, some screens may differ a little from what is described here.</p>
 </header>
 <nav class="toc"><h2>Contents</h2><ol>
@@ -69,7 +69,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);text-al
 <p class="top"><a href="#top">Top</a></p>
 <h2 id="s2"><span class="n">[2]</span>Getting Started</h2>
 <h3>What you need</h3>
-<p>You need FTL: Faster Than Light 1.6 (Steam, GOG or Humble) on Windows, and Java 8 or newer. If Java is missing, the station offers to fetch it for you. Slipstream Mod Manager is optional. It is only needed to fly ships you have retrofitted, remodeled or designed yourself, and the station can download it for you as well.</p>
+<p>You need FTL: Faster Than Light 1.6 (Steam, GOG or Humble) on Windows or on Linux, the Steam Deck included, and Java 8 or newer. If Java is missing, the station offers to fetch it for you. Slipstream Mod Manager is optional. It is only needed to fly ships you have retrofitted, remodeled or designed yourself, and the station can download it for you as well.</p>
 <h3>Before the first start</h3>
 <p>Close FTL before the station's first start. The station looks at FTL's saves while it sets up, and it is best if FTL isn't writing to them at the same time.</p>
 <p>If you have runs or unlocks in FTL that you care about, make a copy of FTL's saves folder first, just in case. Where to find it is explained below.</p>
@@ -79,6 +79,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);text-al
 <p>Windows may warn you the first time, because the file was downloaded from the internet. If it shows "Windows protected your <span class="ui">PC</span>", click More info and then Run anyway.</p>
 <p>If no Java can be found, a small window offers three choices. Press 1 to download Java just for the station, into a folder named "java" beside it. Nothing is installed, and deleting that folder removes it again. Press 2 to download and install Java for the whole computer, in which case Windows will ask for your permission. Press 0 to cancel. If a download is interrupted, it picks up where it left off the next time you start the station.</p>
 <p>If you would rather install Java yourself, the station uses Eclipse Temurin, which you can download free from adoptium.net.</p>
+<p>On Linux, the Steam Deck's Desktop Mode included, open a terminal in the station's Linux folder and type sh "Federation Home Planet Interface.sh". The first time it has to be started this way, because a zip made on Windows does not mark the file as runnable. If no Java can be found, it offers to download one just for the station, into a folder named "java" in the Linux folder. Nothing is installed, and deleting that folder removes it again.</p>
 <h3>The first start</h3>
 <p>The first time the station opens, it asks a few questions, one window at a time.</p>
 <div class="step"><div class="k">1</div><div><p>Where FTL keeps its saves. The station usually finds this folder by itself and only asks you to confirm it. If it can't, choose FTL's continue.sav or ae_prof.sav file and the station takes the folder from there. FTL keeps its saves in your Documents folder, under My Games:</p>
@@ -218,7 +219,7 @@ She is the ship FTL will load when you continue.</p>
 <p>To stop a commander from hailing or writing to you, right-click them in the Commanders list and choose Block. Blocked commanders can be unblocked the same way, or in <span class="ui">SETTINGS</span> on the General tab.</p>
 <p class="top"><a href="#top">Top</a></p>
 <h2 id="s10"><span class="n">[10]</span>Playing FTL Docked</h2>
-<p>On Windows, FTL can be played inside the station's own window, with your inbox, reputation and the station's buttons still around it. This is still an experimental feature.</p>
+<p>On Windows, and on Linux desktops that run X11 programs (Wayland desktops with <span class="ui">XW</span>ayland included, as the Steam Deck's Desktop Mode is), FTL can be played inside the station's own window, with your inbox, reputation and the station's buttons still around it. This is still an experimental feature. Where it is not available, the option in Settings is greyed out, with the reason beside it.</p>
 <h3>Turning it on</h3>
 <div class="step"><div class="k">1</div><div><p>Click <span class="ui">SETTINGS</span> on the Space Dock and choose the General tab.</p></div></div>
 <div class="step"><div class="k">2</div><div><p>Under Launching, tick "Option to Play FTL, docked in the station window, at", then choose a size for FTL from the list beside it.</p></div></div>
@@ -228,6 +229,8 @@ She is the ship FTL will load when you continue.</p>
 <p>While FTL is docked, that icon becomes an X. Clicking the X asks whether to Remove from Dock, which puts FTL back in a window of its own, or to Close FTL. A small flip icon on the <span class="ui">ABOARD</span> heading switches between FTL and the Space Dock, so you can check on the station without closing the game. New transmissions pop up at the top right of FTL's frame.</p>
 <p>If FTL was already running full screen, the station asks what you would like to do, since a full-screen FTL can't be docked. The simplest answer is to let it close FTL and start it again docked. Anything FTL hasn't saved yet may be lost when it closes.</p>
 <p>While the docked option is on, FTL is set to play in a window, since that is how it docks. Your own full-screen setting is put back when you turn the option off. <span class="ui">LAUNCH FTL</span> still starts FTL in a window of its own, so if you want it full screen when launched that way, tick "Undocked launches: set FTL's Fullscreen to" under Launching in Settings and choose how. You can set vertical sync there too.</p>
+<h3>On the Steam Deck&#x27;s Gaming Mode</h3>
+<p>Gaming Mode shows only one window at a time, so there FTL always docks inside the station's own window. The station starts FTL itself instead of through Steam, and the list in Settings that chooses how FTL docks is greyed out, with a note saying why. In Gaming Mode the station also asks before it opens a folder or a web page, and tells you how to come back. On Linux, while FTL is docked this way, the keyboard goes to whichever of the two the mouse pointer is over.</p>
 <p class="top"><a href="#top">Top</a></p>
 <h2 id="s11"><span class="n">[11]</span>Sandbox Mode and Immersive Careers</h2>
 <h3>Sandbox Mode</h3>
@@ -266,7 +269,7 @@ Custom   You choose each rule yourself, once, when the career begins.</pre>
 <h2 id="s13"><span class="n">[13]</span>Settings</h2>
 <p>Click <span class="ui">SETTINGS</span> on the Space Dock to open the Settings window. It has six tabs along the top, General, Rules, Folders, Mods, Records and About. Most changes take effect when you click <span class="ui">OK</span> at the bottom right, and Cancel closes the window without them. A few buttons act straight away and aren't undone by Cancel: Switch Game Mode, End career, Patch mods, Blueprints, unblocking a commander, and changing the Slipstream folder.</p>
 <h3>General</h3>
-<p>Under Commander is your name for Long Range Comm. Under Launching you choose whether to launch FTL through Steam. On Windows you also find the options for playing FTL docked (section <a href="#s10">[10]</a>) and for launching FTL with DirectX, which may help it load faster. The last option there sets whether FTL starts full screen when launched on its own.</p>
+<p>Under Commander is your name for Long Range Comm. Under Launching you choose whether to launch FTL through Steam. You also find the option for playing FTL docked (section <a href="#s10">[10]</a>), greyed out with the reason where it is not available, and on Windows the option for launching FTL with DirectX, which may help it load faster. The last option there sets whether FTL starts full screen when launched on its own.</p>
 <p>Under Station, Borderless full screen lets the station fill your screen with no title bar. F11 or Alt+Enter switches it at any time. You can also turn the title music on or off, and choose whether the station speaks of a ship as her, him or it.</p>
 <p>Under Crew Names are choices for how new crew are named, with name lists for each race. Under Long Range Comm. are the trading choices for Immersive careers, whether priority messages pop up, and the list of commanders you have blocked.</p>
 <h3>Rules</h3>
