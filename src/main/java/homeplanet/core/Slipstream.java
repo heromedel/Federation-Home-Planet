@@ -428,10 +428,14 @@ public class Slipstream {
 
 	/** What a patch run produced. */
 	public static class Result {
+		/** The exit code when Slipstream never started: nothing was patched. */
+		static final int NOT_STARTED = -1;
 		public final int exitCode;
 		public final String output;
 		Result(int exitCode, String output) { this.exitCode = exitCode; this.output = output; }
 		public boolean ok() { return exitCode == 0; }
+		/** Slipstream ran (FTL may have been touched), as against never starting (FTL as it was). */
+		public boolean started() { return exitCode != NOT_STARTED; }
 	}
 
 	/** The java that runs the station: Slipstream is a jar too, so it runs with the same one (no admin prompt). */
@@ -457,7 +461,9 @@ public class Slipstream {
 			ProcessBuilder pb = new ProcessBuilder(cmd);
 			pb.directory(dir);
 			pb.redirectErrorStream(true);
-			Process p = pb.start();
+			Process p;
+			try { p = pb.start(); }
+			catch (IOException e) { log.warn("Could not start Slipstream", e); return new Result(Result.NOT_STARTED, e.toString()); }
 			BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
 			String line;
 			while ((line = r.readLine()) != null) {
@@ -469,7 +475,7 @@ public class Slipstream {
 			return new Result(code, out.toString());
 		} catch (Exception e) {
 			log.warn("Could not run Slipstream", e);
-			return new Result(-1, out.toString() + e);
+			return new Result(-2, out.toString() + e); // started, then lost: FTL may be part patched
 		}
 	}
 

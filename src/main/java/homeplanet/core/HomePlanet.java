@@ -38,7 +38,7 @@ public class HomePlanet {
 	private static final Logger log = LoggerFactory.getLogger(HomePlanet.class);
 
 	public static final String APP_NAME = "Federation Home Planet";
-	public static final String APP_VERSION = "7.17";
+	public static final String APP_VERSION = "7.18";
 	public static String version() { return APP_VERSION; }
 
 	/** FTL's saves folder (continue.sav lives here; the vault is a folder inside it). */
@@ -158,6 +158,11 @@ public class HomePlanet {
 	private static boolean restarted = false;
 
 	public static void main(String[] args) {
+		// Linux (7.18): Java starts a program through a helper of its own, which can die under Steam (its overlay is slipped
+		// into everything a game starts): "Failed to exec spawn helper". Started directly, as Java's FORK way does, it can't.
+		// Before anything is started, since Java reads it once.
+		if (System.getProperty("os.name", "").equals("Linux") && System.getProperty("jdk.lang.Process.launchMechanism") == null)
+			System.setProperty("jdk.lang.Process.launchMechanism", "FORK");
 		for (String s : args) { if (s.equals("--restarted")) restarted = true; else startArgs.add(s); }
 		for (int i = 0; i + 1 < args.length; i++) {
 			if (!args[i].equals("--station")) continue;

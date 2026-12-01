@@ -252,13 +252,17 @@ public class PatchDialog extends JDialog {
 			if (r == 0) Slipstream.restart();
 		} else {
 			String out = res == null ? "" : res.output.trim();
-			StationLog.entry("PATCH", "Slipstream patch failed" + (res == null ? "" : " (exit " + res.exitCode + ")"), details, Event.of("PATCH").put("ok", false).put("exit", res == null ? null : String.valueOf(res.exitCode)).details(details));
+			StationLog.entry("PATCH", res != null && !res.started() ? "Slipstream could not be started; nothing was patched"
+					: "Slipstream patch failed" + (res == null ? "" : " (exit " + res.exitCode + ")"), details, Event.of("PATCH").put("ok", false).put("exit", res == null ? null : String.valueOf(res.exitCode)).put("started", res != null && res.started()).details(details));
 			JTextArea ta = new JTextArea(out.length() == 0 ? "(no output)" : out, 12, 70);
 			ta.setEditable(false);
 			ta.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 12));
 			JPanel p = new JPanel(new BorderLayout(0, 6));
-			p.add(note("Slipstream ran into a problem. It starts every patch from a clean copy of FTL, so FTL probably has no mods "
-					+ "installed right now. Retrofitted ships can't fly until a patch reaches FTL via Slipstream.\n\nWhat Slipstream said:"), BorderLayout.NORTH);
+			p.add(note(res != null && !res.started()
+					? "The Home Planet Station could not start Slipstream, so nothing was patched: FTL is as it was, with the mods from its "
+						+ "last patch. Try again; if it keeps failing, restart The Home Planet Station.\n\nWhat the station's systems said:" // 7.18
+					: "Slipstream ran into a problem. It starts every patch from a clean copy of FTL, so FTL probably has no mods "
+						+ "installed right now. Retrofitted ships can't fly until a patch reaches FTL via Slipstream.\n\nWhat Slipstream said:"), BorderLayout.NORTH);
 			p.add(new JScrollPane(ta), BorderLayout.CENTER);
 			JOptionPane.showMessageDialog(this, p, "Patch failed", JOptionPane.ERROR_MESSAGE);
 		}

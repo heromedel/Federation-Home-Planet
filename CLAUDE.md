@@ -213,6 +213,8 @@ For example:
   the same window calls `FtlDock.WindowCalls` names, made with X11's own (a Wayland desktop's XWayland too, 7.16). The attached way on Linux (7.17) puts FTL's window inside the
   station's (let go of before that window closes); the Steam Deck's Gaming Mode (`FtlDock.gamingMode`) always docks that way,
   FTL started by the station with FTL's Steam app id, since gamescope shows one window and switches to games Steam starts.
+  On Linux the station starts programs with Java's FORK way (7.18, set first thing in `main`): under Steam, Java's spawn
+  helper can die. In Gaming Mode `core/Links` asks before opening anything outside the station, and says how to come back.
 - `Build A Release.bat` (6.51): builds through the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version>\`
   (the jar and the Interface, .bat and .sh; beside them a `Documents` folder with the two manuals, changes.txt, README.md, CREDITS.md and
   LICENSE, 6.82) and its zip. The Interface finds Java (`java\` beside it, `..\tools\jdk`,
