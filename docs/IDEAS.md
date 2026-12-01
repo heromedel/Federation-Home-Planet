@@ -250,6 +250,49 @@ them by itself once added to Steam?
 - **Ai-Generated-Proposal (7.18):** Later, if wanted: the button also adds the station to Steam itself, with Steam
   closed, so no player does it by hand. That edits Steam's list, so it would be a step of its own.
 
+## Idea Q: our own files and FTL's saves, with a middle man between them (noted 7.19)
+
+From heromedel, talking over the Cargo Hold's twins (two Engi of one name and look, one laid up, both hidden):
+
+    In a sense in needs a middle man
+    One side reads xml
+    then a function or whatever pasrses what is needed or allowed for a save
+    then one that can write to a .sav
+
+    in my mind a good plan would put some if nto all the extra info into the save tags
+
+    So it a ship had 6 lines some normal some not, in the cargo bay like this
+    1. Vanilla Weapon  2. Vanilla Weapon  3. Vanilla Weapon  4. Vanilla Weapon
+    5. Extra Info  6. Custom FHP Ability
+    then it would parse into the vanilla save like
+    1-4 into correct lines
+    5 becomes a tag extrainfo.value
+    6 becomes a tag abilityname.value
+
+    although currently im not fully seeing how ots more useful than just have one line hold a ship id and the rest kept
+    in the ships records as xml
+    same with crew
+
+    but its at least important to know we could, hypothetically save everything into a vanilla save in this odd way
+
+    also I suspect this how some mods probably stored extra augment abilities in a modded version of ftl
+
+Notes:
+- Two readers. The station's own files (`cargohold.xml`, a ship's record, a crew member's file) are read by the station's
+  reader and need not match FTL in any way; FTL's real saves are read and written by Vhati's parser and must match FTL
+  byte for byte. Between them, a middle man turns what the station keeps into what FTL can hold, and back. Today the
+  Cargo Hold's file is the station's own (5.84) but is still read back into FTL's shape in memory (`parser/HoldXml`),
+  which is why a crew member there has nowhere to keep an ID.
+- The tags are FTL's state variables: a name and a number, kept in every save and carried through by FTL untouched when
+  it doesn't know them. The station already writes them: a ship's mark (`vault/ShipMark`, `fhp.ship.*` and
+  `fhp.boarded.*`, 6.10).
+- The pattern heromedel leans to, one tag as a pointer and everything else in the station's XML, fits best: crew aboard
+  a real ship could carry `fhp.crew.<slot> = <register id>`, checked against their file (FTL can reorder its crew
+  list when someone dies or joins), with the comparison by looks only as the fallback.
+- Not needed for the Cargo Hold's twins: that file is the station's own, so the ID goes in it directly (the first step,
+  7.20). This idea is the later step, when IDs follow crew onto real ships and back.
+- Whether mods stored extra abilities this way is heromedel's guess, not checked.
+
 ## When we get to them
 
 Idea A first: the mechanism is small (a Reply button, a choice, a countdown in beacons), and then each chain is just
