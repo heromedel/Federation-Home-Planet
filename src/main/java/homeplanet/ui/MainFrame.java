@@ -329,6 +329,7 @@ public class MainFrame extends JFrame {
 			windowedMax = (getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH;
 			if (!windowedMax) windowedBounds = getBounds();
 		}
+		homeplanet.core.FtlDock.stationClosing(); // an attached FTL would close with the window
 		dispose();
 		setUndecorated(on);
 		if (on) {

@@ -123,7 +123,8 @@ On Linux, the Steam Deck's Desktop Mode included, `Federation Home Planet Interf
 with `sh "Federation Home Planet Interface.sh"`, since a zip made on Windows doesn't mark it as runnable. With no Java on the
 computer it offers to download one into a `java` folder beside the station, as SteamOS has none. Playing FTL docked in the
 station's window works on Linux desktops that run X11 programs, Wayland desktops with XWayland included (the Steam Deck's
-Desktop Mode is one), though not in the Deck's Gaming Mode.
+Desktop Mode is one). In the Deck's Gaming Mode, FTL docks attached: the station starts FTL itself, not through Steam,
+and places it inside its own window, the one window Gaming Mode shows.
 
 If your FTL is the Steam version, turn off Steam Cloud for FTL (in your Steam library, right-click FTL, Properties,
 General): it can bring back an old copy of a docked ship, or an old FTL profile.

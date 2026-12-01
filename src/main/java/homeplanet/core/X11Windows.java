@@ -29,7 +29,9 @@ import com.sun.jna.ptr.PointerByReference;
  * first call: an error there only means the call didn't take. A program has one handler, and Java's windows have theirs:
  * errors on Java's own connection are passed on to it.
  *
- * The attached way (FTL's window owned by the station's) is Windows' own: here FTL always docks as its own window.
+ * The attached way (7.17) puts FTL's window inside the station's, as a part of it: the window manager no longer sees it,
+ * so it goes wherever the station's window goes, and the Steam Deck's Gaming Mode, which shows one window at a time,
+ * shows both. A window inside another gets no keyboard from a click: followPointer() hands it over.
  */
 final class X11Windows implements FtlDock.WindowCalls {
 
@@ -56,6 +58,10 @@ final class X11Windows implements FtlDock.WindowCalls {
 		int XMapWindow(Pointer d, NativeLong w);
 		int XUnmapWindow(Pointer d, NativeLong w);
 		int XRaiseWindow(Pointer d, NativeLong w);
+		int XReparentWindow(Pointer d, NativeLong w, NativeLong parent, int x, int y);
+		int XSetInputFocus(Pointer d, NativeLong focus, int revertTo, NativeLong time);
+		boolean XQueryPointer(Pointer d, NativeLong w, NativeLongByReference root, NativeLongByReference child, IntByReference rootX, IntByReference rootY,
+				IntByReference x, IntByReference y, IntByReference mask);
 		int XReconfigureWMWindow(Pointer d, NativeLong w, int screen, int mask, Changes changes);
 		int XSendEvent(Pointer d, NativeLong w, boolean propagate, NativeLong mask, ClientMessage event);
 		int XGetInputFocus(Pointer d, NativeLongByReference focus, IntByReference revert);
@@ -107,7 +113,7 @@ final class X11Windows implements FtlDock.WindowCalls {
 		public NativeLong[] pad = new NativeLong[12];
 		@Override protected List<String> getFieldOrder() { return java.util.Arrays.asList("type", "serial", "send_event", "display", "window", "message_type", "format", "data", "pad"); }
 	}
-	private static final int IS_VIEWABLE = 2, CLIENT_MESSAGE = 33, PROP_MODE_REPLACE = 0, ICONIC = 3, BELOW = 1;
+	private static final int REVERT_TO_PARENT = 2, IS_VIEWABLE = 2, CLIENT_MESSAGE = 33, PROP_MODE_REPLACE = 0, ICONIC = 3, BELOW = 1;
 	private static final int CW_SIBLING = 1 << 5, CW_STACK_MODE = 1 << 6;
 	private static final long SUBSTRUCTURE_REDIRECT_AND_NOTIFY = (1L << 20) | (1L << 19);
 	private static final int SHAPE_BOUNDING = 0, SHAPE_SET = 0, UNSORTED = 0;
@@ -255,6 +261,9 @@ final class X11Windows implements FtlDock.WindowCalls {
 	private static final int SIZE_HINTS = 18, MIN_SIZE = 1 << 4, ASPECT = 1 << 7;
 	/** The size limits FTL's windows came with, by window, while docked. */
 	private final java.util.Map<Long, long[]> limits = new java.util.HashMap<Long, long[]>();
+	/** FTL's windows attached, inside the station's: the station's window each is in. */
+	private final java.util.Map<Long, NativeLong> inside = new java.util.HashMap<Long, NativeLong>();
+	private NativeLong parentOf(Object w) { return inside.get(id(w).longValue()); }
 	private void decorations(NativeLong w, boolean on) {
 		NativeLong motif = atom("_MOTIF_WM_HINTS");
 		put(w, motif, motif, new long[] {2, 0, on ? 1 : 0, 0, 0}); // flags (MWM_HINTS_DECORATIONS), functions, decorations, input mode, status
@@ -304,20 +313,84 @@ final class X11Windows implements FtlDock.WindowCalls {
 		return false;
 	}
 	public synchronized boolean foreground(Object w) {
+		if (parentOf(w) != null) { // inside the station's: in use when it has the keyboard
+			NativeLongByReference focus = new NativeLongByReference();
+			Xlib.I.XGetInputFocus(d, focus, new IntByReference());
+			return id(w).equals(focus.getValue());
+		}
 		long[] active = longs(root, atom("_NET_ACTIVE_WINDOW"), atom("WINDOW"));
 		if (active != null && active.length > 0) return active[0] == id(w).longValue();
 		NativeLongByReference focus = new NativeLongByReference();
 		Xlib.I.XGetInputFocus(d, focus, new IntByReference());
 		return id(w).equals(focus.getValue());
 	}
-	public String own(Object w, java.awt.Window station) {
-		throw new UnsupportedOperationException("the attached way is Windows' own");
+	/** Attached: inside the station's window where it is on screen now, out of the window manager's hands, with the keyboard. */
+	public synchronized String own(Object w, java.awt.Window station) {
+		NativeLong h = id(w), mine = id(station);
+		if (mine == null) return "the station's window has no X11 window yet: not attached";
+		Rectangle r = bounds(w);
+		IntByReference x = new IntByReference(), y = new IntByReference();
+		Xlib.I.XTranslateCoordinates(d, root, mine, r.x, r.y, x, y, new NativeLongByReference());
+		Xlib.I.XUnmapWindow(d, h); // the window manager lets go of a window that's taken off the screen
+		Xlib.I.XSync(d, false);
+		Xlib.I.XReparentWindow(d, h, mine, x.getValue(), y.getValue());
+		Xlib.I.XMapWindow(d, h);
+		Xlib.I.XRaiseWindow(d, h);
+		Xlib.I.XSync(d, false);
+		inside.put(h.longValue(), mine);
+		keyboard(h);
+		return "inside the station's window, at " + x.getValue() + "," + y.getValue();
+	}
+	/** Out of the station's window onto the screen where it is (the window manager takes it back), before the station's window closes. */
+	public synchronized void disown(Object w) {
+		NativeLong h = id(w);
+		if (inside.remove(h.longValue()) == null) return;
+		Rectangle r = bounds(w);
+		Xlib.I.XUnmapWindow(d, h);
+		Xlib.I.XReparentWindow(d, h, root, r.x, r.y);
+		Xlib.I.XMapWindow(d, h);
+		Xlib.I.XSync(d, false);
+	}
+	/**
+	 * The station's window is the one in use, as the window manager says (Java counts it out of use while FTL, inside it,
+	 * has the keyboard). A window manager that doesn't say (Gaming Mode's, showing only it) counts as yes.
+	 */
+	private boolean inUse(NativeLong mine) {
+		long[] active = longs(root, atom("_NET_ACTIVE_WINDOW"), atom("WINDOW"));
+		return active == null || active.length == 0 || active[0] == 0 || active[0] == mine.longValue();
+	}
+	/** Where Java takes the keyboard for a window of its own: a small hidden window inside it, its "FocusProxy". */
+	private NativeLong javaKeys(NativeLong station) {
+		for (NativeLong c : children(station)) if ("FocusProxy".equals(name(c))) return c;
+		return station;
+	}
+	private void keyboard(NativeLong w) {
+		Xlib.I.XSetInputFocus(d, w, REVERT_TO_PARENT, new NativeLong(0)); // 0: CurrentTime
+		Xlib.I.XFlush(d);
+	}
+	/**
+	 * While the station's window is the one in use: the keyboard to FTL when the pointer is over it, back to the station's
+	 * window when it's over the rest; nothing while another window (a station popup, another program) is in use.
+	 */
+	public synchronized void followPointer(Object w, java.awt.Window station) {
+		NativeLong h = id(w), mine = parentOf(w);
+		if (mine == null || !inUse(mine)) return;
+		NativeLongByReference r = new NativeLongByReference(), child = new NativeLongByReference();
+		IntByReference rx = new IntByReference(), ry = new IntByReference(), x = new IntByReference(), y = new IntByReference(), mask = new IntByReference();
+		if (!Xlib.I.XQueryPointer(d, root, r, child, rx, ry, x, y, mask)) return;
+		boolean over = bounds(w).contains(rx.getValue(), ry.getValue());
+		NativeLongByReference focus = new NativeLongByReference();
+		Xlib.I.XGetInputFocus(d, focus, new IntByReference());
+		boolean has = h.equals(focus.getValue());
+		if (over && !has) keyboard(h);
+		else if (!over && has) keyboard(javaKeys(mine));
 	}
 	/** Its frame and size limits back, centred on its screen at its own size (no smaller than its limits allow), shown and active. */
 	public synchronized String release(Object w, boolean attached) {
 		NativeLong h = id(w);
 		long[] own = limits.remove(h.longValue());
-		if (!alive(w)) return "FTL's window is gone";
+		if (!alive(w)) { inside.remove(h.longValue()); return "FTL's window is gone"; }
+		disown(w);
 		decorations(h, true);
 		Rectangle r = bounds(w), screen = screenOf(w);
 		if (own != null) {
@@ -414,7 +487,8 @@ final class X11Windows implements FtlDock.WindowCalls {
 	}
 	public synchronized void focus(Object w) {
 		Xlib.I.XMapWindow(d, id(w));
-		activate(id(w));
+		if (parentOf(w) != null) keyboard(id(w)); // inside the station's: the window manager has no say
+		else activate(id(w));
 	}
 	/** Still there: X11 answers for it without an error. */
 	public synchronized boolean alive(Object w) {
@@ -427,7 +501,14 @@ final class X11Windows implements FtlDock.WindowCalls {
 	public synchronized void place(Object w, Rectangle r, boolean frame) {
 		double scale = 1;
 		try { scale = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().getDefaultTransform().getScaleX(); } catch (Exception e) { }
-		Xlib.I.XMoveResizeWindow(d, id(w), (int) Math.round(r.x * scale), (int) Math.round(r.y * scale), (int) Math.round(r.width * scale), (int) Math.round(r.height * scale));
+		int x = (int) Math.round(r.x * scale), y = (int) Math.round(r.y * scale);
+		NativeLong in = parentOf(w);
+		if (in != null) { // inside the station's window: placed from its corner
+			IntByReference ix = new IntByReference(), iy = new IntByReference();
+			Xlib.I.XTranslateCoordinates(d, root, in, x, y, ix, iy, new NativeLongByReference());
+			x = ix.getValue(); y = iy.getValue();
+		}
+		Xlib.I.XMoveResizeWindow(d, id(w), x, y, (int) Math.round(r.width * scale), (int) Math.round(r.height * scale));
 		Xlib.I.XFlush(d);
 	}
 	public synchronized void show(Object w, boolean visible) {

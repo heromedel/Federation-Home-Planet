@@ -43,6 +43,15 @@ public final class FtlDock {
 	public static boolean optionOn() { return supported() && Boolean.parseBoolean(HomePlanet.config.getProperty(CFG_ON, "false")); }
 	/** FTL's window is to be owned by the station's (the attached way, 5.36), its input kept apart. */
 	public static boolean attachedChosen() { return Boolean.parseBoolean(HomePlanet.config.getProperty(CFG_ATTACHED, "false")); }
+	/**
+	 * The Steam Deck's Gaming Mode (7.17): Steam's gamescope shows one window at a time, full screen, and switches to a game
+	 * Steam starts. Docked there, FTL is started by the station itself (Steam would switch to it) and attached, inside the
+	 * station's window, the one window gamescope shows. Gamescope names itself the desktop of what it runs.
+	 */
+	public static boolean gamingMode() {
+		return System.getProperty("os.name", "").equals("Linux")
+				&& ("gamescope".equalsIgnoreCase(System.getenv("XDG_CURRENT_DESKTOP")) || System.getenv("GAMESCOPE_WAYLAND_DISPLAY") != null);
+	}
 	/** The docked size chosen. */
 	public static Dimension size() {
 		String s = HomePlanet.config.getProperty(CFG_SIZE, SIZES[0]);
@@ -181,8 +190,12 @@ public final class FtlDock {
 		java.awt.Rectangle screenOf(Object w);
 		void raise(Object w, java.awt.Window station);
 		boolean foreground(Object w);
-		/** The attached way: FTL's window owned by the station's; what happened, for the log. */
+		/** The attached way: FTL's window owned by the station's (inside it, on Linux); what happened, for the log. */
 		String own(Object w, java.awt.Window station);
+		/** Attached no more, before the station's window closes: a window owned by it, or inside it, would go with it. */
+		void disown(Object w);
+		/** Attached on Linux, the keyboard goes to whichever of the two the pointer is over: a window inside another gets none from a click. */
+		void followPointer(Object w, java.awt.Window station);
 		/** Its frame back, centred on its screen; what happened, for the log. */
 		String release(Object w, boolean attached);
 		void close(Object w);
@@ -224,16 +237,28 @@ public final class FtlDock {
 		active = true; window = null; shown = true; aside = false; where = null;
 		asked = null; placedAt = null; framed = false; cutAs = null; behind = false;
 		station = stationWindow;
-		attachedRun = stationWindow != null && attachedChosen();
+		attachedRun = stationWindow != null && (attachedChosen() || gamingMode());
+		if (attachedRun && !hooked) { // the station closing takes an attached FTL's window with it: let go of it first
+			hooked = true;
+			Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() { public void run() { stationClosing(); } }, "FTL docked: let go"));
+		}
 		started = System.currentTimeMillis();
 	}
 	private static java.awt.Window station;
-	private static boolean attachedRun;
+	private static boolean attachedRun, hooked;
+	/** The station's window about to close (borderless switched, the station quitting): an attached FTL let go of first, so it isn't closed with it. */
+	public static void stationClosing() {
+		Object w = window;
+		if (!attachedRun || w == null) return;
+		try { calls().disown(w); log.info("FTL docked: let go of while the station's window closes"); }
+		catch (Throwable t) { log.info("FTL docked: could not let go of it ({})", t.toString()); }
+	}
 	private static long started;
 	/** The station's window was closed and opened again (a new window to Windows): attached again, if attached. */
 	public static void stationReopened(java.awt.Window stationWindow) {
 		station = stationWindow;
 		cutAs = null; // a new window has no viewport cut out of it yet
+		asked = null; // nor FTL placed over it
 		if (!attachedRun || window == null) return;
 		try { log.info("FTL docked, attached again: {}", calls().own(window, station)); }
 		catch (Throwable t) { log.info("FTL docked: could not attach it again ({})", t.toString()); }
@@ -304,6 +329,11 @@ public final class FtlDock {
 	public static void raise(java.awt.Window station) {
 		if (window == null || !shown) return;
 		try { calls().raise(window, station); } catch (Throwable t) { log.debug("FTL docked: could not lift its window: {}", t.toString()); }
+	}
+	/** Attached on Linux: the keyboard to FTL while the pointer is over it, back to the station when it isn't. */
+	public static void followPointer() {
+		if (!attached() || !shown || aside) return;
+		try { calls().followPointer(window, station); } catch (Throwable t) { log.debug("FTL docked: could not pass the keyboard: {}", t.toString()); }
 	}
 	/** FTL is the window in use (played, or Alt+Tabbed straight to). */
 	public static boolean inFront() {
@@ -563,14 +593,19 @@ public final class FtlDock {
 			boolean apart = User32.I.AttachThreadInput(ftlThread, stationThread, false);
 			return "owned by the station's window; input kept apart: " + (apart ? "yes" : "no (Windows refused, or they weren't linked)");
 		}
+		/** Owned by nobody: Windows closes a window's owned windows with it. */
+		public void disown(Object w) {
+			com.sun.jna.Pointer hwnd = (com.sun.jna.Pointer) w;
+			if (User32x64.I != null) User32x64.I.SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, null);
+			else User32.I.SetWindowLongW(hwnd, GWLP_HWNDPARENT, 0);
+		}
+		/** Windows gives an owned window the keyboard on a click by itself. */
+		public void followPointer(Object w, java.awt.Window station) { }
 		/** FTL's window as it was before docking: its frame back, owned by nobody, shown, centred on its screen at its own size. */
 		public String release(Object w, boolean attached) {
 			com.sun.jna.Pointer hwnd = (com.sun.jna.Pointer) w;
 			if (!User32.I.IsWindow(hwnd)) return "FTL's window is gone";
-			if (attached) {
-				if (User32x64.I != null) User32x64.I.SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, null);
-				else User32.I.SetWindowLongW(hwnd, GWLP_HWNDPARENT, 0);
-			}
+			if (attached) disown(w);
 			java.awt.Rectangle inside = bounds(w); // borderless: the window is all game
 			int style = User32.I.GetWindowLongW(hwnd, GWL_STYLE) | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 			User32.I.SetWindowLongW(hwnd, GWL_STYLE, style);

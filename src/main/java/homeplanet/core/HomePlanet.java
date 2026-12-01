@@ -38,7 +38,7 @@ public class HomePlanet {
 	private static final Logger log = LoggerFactory.getLogger(HomePlanet.class);
 
 	public static final String APP_NAME = "Federation Home Planet";
-	public static final String APP_VERSION = "7.16";
+	public static final String APP_VERSION = "7.17";
 	public static String version() { return APP_VERSION; }
 
 	/** FTL's saves folder (continue.sav lives here; the vault is a folder inside it). */
@@ -644,7 +644,8 @@ public class HomePlanet {
 		}
 		Music.stop(); // FTL has its own music
 		boolean dx = directX();
-		if (launchThroughSteam) {
+		boolean gaming = docked && FtlDock.gamingMode(); // started by the station: Steam would switch Gaming Mode's one screen to it (7.17)
+		if (launchThroughSteam && !gaming) {
 			String steamUri = steamUri(dx);
 			log.debug("Running FTL through Steam{}: {}", dx ? ", with DirectX" : "", steamUri);
 			try {
@@ -669,6 +670,7 @@ public class HomePlanet {
 		try {
 			ProcessBuilder builder = new ProcessBuilder(cmd);
 			builder.directory(ftl.getParentFile()); // the exe expects its own folder as the working directory
+			if (gaming) builder.environment().put("SteamAppId", FTLUtilities.STEAM_APPID_FTL); // Steam counts it as FTL: its time and achievements
 			builder.start();
 			return true;
 		} catch (IOException ex) {
