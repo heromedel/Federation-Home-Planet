@@ -35,7 +35,7 @@ public final class FtlDock {
 	/** "Value kept" marker for a settings.ini with no fullscreen line. */
 	private static final String NONE = "(none)";
 
-	/** Docking is offered: on Windows, on Linux under X11 (7.14), or, for screenshots of the layout, when asked. */
+	/** Docking is offered: on Windows, on Linux with X11 (7.14; XWayland too, 7.16), or, for screenshots of the layout, when asked. */
 	public static boolean supported() {
 		return System.getProperty("os.name", "").startsWith("Windows") || X11Windows.usable() || Boolean.getBoolean("homeplanet.dockAnyOS");
 	}

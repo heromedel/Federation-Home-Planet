@@ -216,6 +216,14 @@ public class SettingsDialog extends JDialog {
 			videoRow.add(javax.swing.Box.createHorizontalStrut(10));
 			videoRow.add(vsyncBox);
 			body.add(videoRow, next(c));
+		} else { // shown, not hidden, so the option isn't searched for (7.16)
+			dockBox.setText("Option to Play FTL, docked in the station window"); // no size to choose
+			dockBox.setEnabled(false);
+			body.add(dockBox, next(c));
+			JLabel why = new JLabel("Not available here: playing FTL docked needs Windows, or a Linux desktop that runs X11 programs.");
+			why.setForeground(MenuTheme.GREY_GREEN);
+			why.setBorder(BorderFactory.createEmptyBorder(0, 24, 4, 0));
+			body.add(why, next(c));
 		}
 
 		heading(body, c, "Station");

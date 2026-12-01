@@ -19,8 +19,8 @@ import com.sun.jna.ptr.PointerByReference;
 
 /**
  * Docking FTL on Linux (7.14): the window calls FtlDock makes on Windows, made with X11's own (Xlib, through JNA). X11
- * is the window system of most Linux desktops, the Steam Deck's Desktop Mode included. Under Wayland one program may not
- * move or stack another's window, so docking isn't offered there (usable()).
+ * is the window system of many Linux desktops. On a Wayland desktop (the Steam Deck's Desktop Mode, KDE) FTL and the
+ * station are both X11 programs, run through its XWayland, so they still reach each other's windows that way (7.16).
  *
  * The window manager (KDE's, on the Deck) owns the windows' frames and their order, so the asks go through it as the
  * standards for it say (EWMH and ICCCM): a frame left off through _MOTIF_WM_HINTS, a window activated through
@@ -33,12 +33,9 @@ import com.sun.jna.ptr.PointerByReference;
  */
 final class X11Windows implements FtlDock.WindowCalls {
 
-	/** Docking can run: Linux, an X11 display, and not a Wayland session (where XWayland can't move another program's window). */
+	/** Docking can run: Linux with an X11 display, its own or a Wayland desktop's XWayland (7.16). */
 	static boolean usable() {
-		if (!System.getProperty("os.name", "").equals("Linux")) return false;
-		if (System.getenv("DISPLAY") == null) return false;
-		if (System.getenv("WAYLAND_DISPLAY") != null) return false;
-		return !"wayland".equalsIgnoreCase(System.getenv("XDG_SESSION_TYPE"));
+		return System.getProperty("os.name", "").equals("Linux") && System.getenv("DISPLAY") != null;
 	}
 
 	interface Xlib extends Library {

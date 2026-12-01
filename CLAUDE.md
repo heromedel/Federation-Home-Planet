@@ -210,7 +210,7 @@ For example:
   own output goes to `logs/interface.log`, and a start that fails says so (7.15). Kept with
   Unix line endings (`.gitattributes`). Steam's other libraries (an SD card, a second drive) come from `core/SteamLibraries`,
   links and folders open through `core/Links` (xdg-open where Java can't). Docking FTL on Linux (7.14) is `core/X11Windows`,
-  the same window calls `FtlDock.WindowCalls` names, made with X11's own; not under Wayland, and the attached way stays Windows'.
+  the same window calls `FtlDock.WindowCalls` names, made with X11's own (a Wayland desktop's XWayland too, 7.16); the attached way stays Windows'.
 - `Build A Release.bat` (6.51): builds through the Build .bat's `build` mode, then makes `Release\Federation Home Planet <version>\`
   (the jar and the Interface, .bat and .sh; beside them a `Documents` folder with the two manuals, changes.txt, README.md, CREDITS.md and
   LICENSE, 6.82) and its zip. The Interface finds Java (`java\` beside it, `..\tools\jdk`,
