@@ -51,6 +51,11 @@ counts them itself. Values from the logged Lanius run, deep in sector 8:
 | `blue_alien` | Blue (race-only) event choices taken | 2 | parser |
 | `higho2` | Arrivals with oxygen over 20% | (not in this run) | parser |
 
+The station writes counters of its own beside FTL's, which FTL keeps through everything it does (seen on Windows
+1.6.14 and Linux 1.6.13): the ship mark (`fhp.ship.<career>.<id>`, `fhp.boarded.<career>.<id>`, 6.08: `vault/ShipMark`)
+and, since 7.25, who is aboard (`fhp.crew.0`, `fhp.crew.1`...: the crew register's ids in the order her crew came
+aboard, `vault/CrewTags`). FTL only takes crew out and adds them at the end, so that order stays true while she flies.
+
 ## The run's totals
 
 Ships defeated, beacons explored, scrap collected, crew hired; sector number; the difficulty; Advanced Edition

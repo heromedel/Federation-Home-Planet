@@ -245,9 +245,9 @@ public final class Vault {
 	public static final String HOLD_DIR = "cargohold", HOLD_FILE = "cargohold.xml", HOLD_STEM = "cargohold";
 	/** A fleet's Cargo Hold file (cargohold.xml), for a fleet not in use. */
 	public static File holdFileIn(File fleetRoot) { return new File(new File(fleetRoot, HOLD_DIR), HOLD_FILE); }
-	/** Her save's bytes, as her file keeps them; the Cargo Hold's (a Hold, or still a pretend ship from the screens that use one) as its xml. */
+	/** Her save's bytes, as her file keeps them, with who is aboard ({@link CrewTags}); the Cargo Hold's (a Hold, or still a pretend ship from the screens that use one) as its xml. */
 	private byte[] bytesOf(Ship s, Object state) throws IOException {
-		if (s.state != Ship.State.STORAGE) return SaveHelper.toBytes((SavedGameState) state);
+		if (s.state != Ship.State.STORAGE) { CrewTags.carry((SavedGameState) state); return SaveHelper.toBytes((SavedGameState) state); }
 		return (state instanceof Hold ? (Hold) state : Hold.of((SavedGameState) state)).toBytes();
 	}
 	/** The storage hold's id (and file stem). Before 4B there were two holds; the old AE one's stem is kept for its file name. */

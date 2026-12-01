@@ -25,7 +25,7 @@ import homeplanet.parser.SaveHelper;
  * hold whole numbers only, hence a count and a date rather than a time.
  *
  * Extra data can be stored in a save the same way (heromedel, 7.19): any name with a whole number, such as
- * fhp.crew.<slot> = <the crew register's id>, or a part FTL's slots can't take kept as a name of its own. It is probably
+ * fhp.crew.<n> = <the crew register's id> (built at 7.25: {@link CrewTags}), or a part FTL's slots can't take kept as a name of its own. It is probably
  * unnecessary for most uses: an id in the save, matched against the station's own xml for her (or the crew member's
  * file), is usually enough, and the rest stays in that xml.
  */
@@ -45,7 +45,7 @@ public final class ShipMark {
 		Found(String career, String id, int boards, int day, String blueprint) { this.career = career; this.id = id; this.boards = boards; this.day = day; this.blueprint = blueprint; }
 	}
 
-	/** Her save with this Board's mark (any other station's or career's taken off): the bytes, and the save as read. */
+	/** Her save with this Board's mark (any other career's taken off; her crew's ids, {@link CrewTags}, stay): the bytes, and the save as read. */
 	static final class Marked {
 		final byte[] bytes;
 		final SavedGameState gs;
@@ -91,7 +91,7 @@ public final class ShipMark {
 		try {
 			SafeFiles.write(tmp, save);
 			SavedGameState gs = parse(tmp);
-			return strip(gs) ? SaveHelper.toBytes(gs) : save;
+			return strip(gs) | CrewTags.clear(gs) ? SaveHelper.toBytes(gs) : save; // her crew's ids too: another station's mean nothing here (7.25)
 		} finally {
 			if (!tmp.delete()) tmp.deleteOnExit();
 		}

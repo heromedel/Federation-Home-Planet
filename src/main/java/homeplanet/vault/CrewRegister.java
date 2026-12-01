@@ -6,10 +6,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +24,11 @@ import net.blerf.ftl.parser.SavedGameParser.SavedGameState;
 
 /**
  * The crew register (heromedel, 5.41): every crew member of a fleet with an id of the station's own, a file each
- * (6.0). FTL's saves carry no id, so each look ({@link #sweep}) finds everyone where they are (the ships, the
- * Junkyard's hulls, the Cargo Hold, away on assignment, held captive) and matches them to the register: race, sex and
- * colouring never change and the service record only grows, so those decide; name and last known place break ties.
+ * (6.0). Each look ({@link #sweep}) finds everyone where they are (the ships, the Junkyard's hulls, the Cargo Hold,
+ * away on assignment, held captive) and matches them to the register. The Cargo Hold's file names its crew's ids
+ * (7.20); a ship's crew are lined up against her order (7.25: her save's {@link CrewTags}, and the order the last look
+ * found). The rest are matched by what never changes: race, sex and colouring, and the service record only grows; name
+ * and last known place break ties.
  * A rename keeps the id. What changed since the last look (a move, a rename, an assignment, a capture) is written
  * against the id, a day each. Someone who can no longer be found is killed, retired or transferred only on solid evidence (a ship's
  * fate, the captives file, the station's own log since they were last seen); otherwise missing, until found again.
@@ -363,11 +368,24 @@ public final class CrewRegister {
 		Properties p = Store.read(registerFile(v)); // unreadable: from the start
 		return new int[] {Store.num(p, "seen.at", 0), 0};
 	}
-	/** The register's own state, as its file's text. */
-	private static String registerText(List<Member> members, int at, int unused) {
+	/**
+	 * Each ship's crew as the last look found them (7.25): "aboard.<ship id>" is their ids in her order, and
+	 * "aboard.<ship id>.tags" the list her save had then ({@link CrewTags}). While her save's list is unchanged, the order
+	 * found is the newer word (FTL adds and takes out crew without touching the list); once the station writes her
+	 * save, its list is.
+	 */
+	private static Properties aboard(Vault v) {
+		Properties out = new Properties(), p = Store.read(registerFile(v));
+		for (String k : p.stringPropertyNames()) if (k.startsWith(ABOARD)) out.setProperty(k, p.getProperty(k));
+		return out;
+	}
+	private static final String ABOARD = "aboard.";
+	/** The register's own state, as its file's text ({@code aboard} null: each ship's crew order as filed). */
+	private static String registerText(Vault v, List<Member> members, int at, Properties aboard) {
 		Properties p = new Properties();
 		p.setProperty("seen.at", Integer.toString(at));
 		p.setProperty("next", Integer.toString(nextId(members)));
+		p.putAll(aboard != null ? aboard : aboard(v));
 		return new String(Store.xml(p, NOTE + " Each crew member has a file of their own, in a crew folder beside whatever holds them."), StandardCharsets.UTF_8);
 	}
 	/**
@@ -375,16 +393,16 @@ public final class CrewRegister {
 	 * as one protection note; a file that wouldn't change isn't written. The traded crew's files just taken in go in the same note ({@code arrivedUsed}, 6.87: deleted after the note before, so a stop
 	 * between could have taken them in twice).
 	 */
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen) throws IOException { write(v, members, histLen, masterLen, Collections.<File>emptyList(), null); }
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen) throws IOException { write(v, members, histLen, masterLen, Collections.<File>emptyList(), null, null); }
 	/**
 	 * The crew files and the register in one note, with the Cargo Hold's file when the ids it gives its crew changed
 	 * ({@code hold}, 7.20): written only if the hold is still as it was read, else its ids wait for the next look.
 	 */
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold) throws IOException {
-		try { write(v, members, histLen, masterLen, arrivedUsed, hold, true); }
-		catch (Vault.StaleException e) { write(v, members, histLen, masterLen, arrivedUsed, hold, false); }
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold, Properties aboard) throws IOException {
+		try { write(v, members, histLen, masterLen, arrivedUsed, hold, aboard, true); }
+		catch (Vault.StaleException e) { write(v, members, histLen, masterLen, arrivedUsed, hold, aboard, false); }
 	}
-	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold, boolean withHold) throws IOException {
+	private static void write(Vault v, List<Member> members, int histLen, int masterLen, List<File> arrivedUsed, Vault.HoldCopy hold, Properties aboard, boolean withHold) throws IOException {
 		Map<Integer, File> have = crewFiles(v);
 		Vault.Transaction tx = v.begin("CREW_REGISTER");
 		for (Member m : members) {
@@ -393,7 +411,7 @@ public final class CrewRegister {
 			if (was != null && !was.getAbsoluteFile().equals(to.getAbsoluteFile())) tx.delete(was);
 			if (was == null || !was.getAbsoluteFile().equals(to.getAbsoluteFile()) || !java.util.Arrays.equals(SafeFiles.read(was), bytes)) tx.put(to, bytes);
 		}
-		byte[] reg = registerText(members, histLen, masterLen).getBytes(StandardCharsets.UTF_8);
+		byte[] reg = registerText(v, members, histLen, aboard).getBytes(StandardCharsets.UTF_8);
 		File rf = registerFile(v);
 		if (!rf.isFile() || !java.util.Arrays.equals(SafeFiles.read(rf), reg)) tx.put(rf, reg);
 		for (File f : arrivedUsed) tx.delete(f);
@@ -411,7 +429,8 @@ public final class CrewRegister {
 	}
 	private static void sweepNow(Vault v) throws IOException {
 		Vault.HoldCopy[] holdCopy = new Vault.HoldCopy[1];
-		List<Found> found = findAll(v, holdCopy);
+		Map<String, List<Integer>> tags = new LinkedHashMap<String, List<Integer>>();
+		List<Found> found = findAll(v, holdCopy, tags);
 		if (found == null) return;
 		boolean fresh = !registerFile(v).isFile();
 		List<Member> members = members(v);
@@ -427,6 +446,8 @@ public final class CrewRegister {
 		// the likeliest pairs first: a crew member is matched once, and to one entry
 		List<Member> open = new ArrayList<Member>();
 		for (Member m : members) if (m.status == Status.PRESENT || m.status == Status.CAPTIVE || m.status == Status.MISSING) open.add(m);
+		Properties aboardWas = aboard(v);
+		lineUp(found, tags, aboardWas, open);
 		List<int[]> pairs = new ArrayList<int[]>();
 		for (int i = 0; i < found.size(); i++) for (int j = 0; j < open.size(); j++) {
 			int s = score(found.get(i), open.get(j));
@@ -535,12 +556,22 @@ public final class CrewRegister {
 			Found x = found.get(i);
 			if (x.crew != null && memberOf[i] != null && x.crew.getFhpId() != memberOf[i].id) { x.crew.setFhpId(memberOf[i].id); holdIds = true; }
 		}
-		if (changed || holdIds || seen[0] != histLen || seen[1] != masterLen || !arrivedUsed.isEmpty()) write(v, members, histLen, masterLen, arrivedUsed, holdIds ? holdCopy[0] : null);
+		// each ship's crew in her order, for the next look to line up against (7.25)
+		Properties aboard = new Properties();
+		for (Map.Entry<String, List<Integer>> e : tags.entrySet()) {
+			StringBuilder order = new StringBuilder();
+			for (int i = 0; i < found.size(); i++) if (found.get(i).place.equals(e.getKey())) order.append(order.length() == 0 ? "" : ",").append(memberOf[i].id);
+			String k = ABOARD + e.getKey().substring("ship:".length());
+			aboard.setProperty(k, order.toString());
+			aboard.setProperty(k + ".tags", joinIds(e.getValue()));
+		}
+		if (!aboard.equals(aboardWas)) changed = true;
+		if (changed || holdIds || seen[0] != histLen || seen[1] != masterLen || !arrivedUsed.isEmpty()) write(v, members, histLen, masterLen, arrivedUsed, holdIds ? holdCopy[0] : null, aboard);
 	}
 	private static int nextId(List<Member> members) { int n = 1; for (Member m : members) n = Math.max(n, m.id + 1); return n; }
 
 	/** Everyone, everywhere; null if any place couldn't be read just now. */
-	private static List<Found> findAll(Vault v, Vault.HoldCopy[] holdCopy) {
+	private static List<Found> findAll(Vault v, Vault.HoldCopy[] holdCopy, Map<String, List<Integer>> tags) {
 		List<Found> out = new ArrayList<Found>();
 		Ship b = v.boarded();
 		List<Ship> ships = new ArrayList<Ship>();
@@ -554,6 +585,7 @@ public final class CrewRegister {
 			if (gs == null || gs.getPlayerShip() == null) return null;
 			String where = s.state == Ship.State.JUNKED ? "aboard " + the(s.name) + ", in the Junkyard" : "aboard " + the(s.name);
 			int sector = s == b ? gs.getSectorNumber() + 1 : 0;
+			tags.put("ship:" + s.id, CrewTags.ids(gs));
 			for (CrewState c : homeplanet.parser.SaveHelper.getOwnCrew(gs.getPlayerShip())) { Found x = found(c, "ship:" + s.id, where); x.ship = s.name; x.sector = sector; out.add(x); }
 		}
 		Ship hold = v.storageEntry();
@@ -1046,6 +1078,78 @@ public final class CrewRegister {
 		for (String f : before) sb.append('\t').append(f);
 		return sb.toString();
 	}
+	/**
+	 * Each ship's crew given the ids her order says (7.25): what the last look found aboard her while her save's list
+	 * ({@link CrewTags}) is the one it saw, else that list. FTL only takes crew out and adds them at the end, so her crew
+	 * now are that order with some gone and newcomers after; they are lined up against it without crossing, each pair
+	 * only where their record allows it ({@link #score}), the closest fit overall. Twins who both gained kills keep
+	 * their own ids. Anyone left over is matched as before, by looks; so is anyone two places would claim.
+	 */
+	private static void lineUp(List<Found> found, Map<String, List<Integer>> tags, Properties aboardWas, List<Member> open) {
+		Map<Integer, Member> byId = new HashMap<Integer, Member>();
+		for (Member m : open) byId.put(m.id, m);
+		Set<Integer> held = new HashSet<Integer>(); // the Cargo Hold's file says who its crew are: never claimed for a ship
+		for (Found x : found) if (x.place.equals("hold") && x.id >= 0) held.add(x.id);
+		for (Map.Entry<String, List<Integer>> e : tags.entrySet()) {
+			List<Found> xs = new ArrayList<Found>();
+			for (Found x : found) if (x.place.equals(e.getKey())) xs.add(x);
+			String k = ABOARD + e.getKey().substring("ship:".length());
+			List<Integer> order = joinIds(e.getValue()).equals(aboardWas.getProperty(k + ".tags")) ? ids(aboardWas.getProperty(k)) : e.getValue();
+			order.removeAll(held);
+			lineUp(xs, order, byId);
+		}
+		Map<Integer, Integer> claims = new HashMap<Integer, Integer>();
+		for (Found x : found) if (x.id >= 0) claims.put(x.id, claims.containsKey(x.id) ? claims.get(x.id) + 1 : 1);
+		for (Found x : found) if (x.id >= 0 && claims.get(x.id) > 1 && !x.place.equals("hold")) x.id = -1;
+	}
+	/** One ship's crew, in her order, lined up against the ids expected there (see above). */
+	private static void lineUp(List<Found> xs, List<Integer> order, Map<Integer, Member> byId) {
+		int n = xs.size(), k = order.size();
+		int[][] best = new int[n + 1][k + 1];
+		for (int i = 1; i <= n; i++) for (int j = 1; j <= k; j++) {
+			int w = fit(xs.get(i - 1), byId.get(order.get(j - 1)));
+			best[i][j] = Math.max(Math.max(best[i - 1][j], best[i][j - 1]), w > 0 ? best[i - 1][j - 1] + w : 0);
+		}
+		for (int i = n, j = k; i > 0 && j > 0; ) {
+			int w = fit(xs.get(i - 1), byId.get(order.get(j - 1)));
+			if (w > 0 && best[i][j] == best[i - 1][j - 1] + w) { xs.get(i - 1).id = order.get(j - 1); i--; j--; }
+			else if (best[i][j] == best[i - 1][j]) i--;
+			else j--;
+		}
+	}
+	private static int fit(Found x, Member m) { return m == null ? 0 : score(x, m); }
+	private static String joinIds(List<Integer> ids) {
+		StringBuilder b = new StringBuilder();
+		for (int id : ids) b.append(b.length() == 0 ? "" : ",").append(id);
+		return b.toString();
+	}
+	private static List<Integer> ids(String list) {
+		List<Integer> out = new ArrayList<Integer>();
+		if (list != null) for (String s : list.split(",")) try { if (!s.isEmpty()) out.add(Integer.parseInt(s)); } catch (NumberFormatException e) { /* not an id: skipped */ }
+		return out;
+	}
+
+	/**
+	 * Her crew given their register ids, as a look would line them up (7.25): for the Cargo Bay, so that crew it moves
+	 * keep who they are, and her save's list ({@link CrewTags}) is written whole. Those it can't be sure of keep none.
+	 */
+	public static synchronized void identifyAboard(Vault v, Ship s, SavedGameState gs) {
+		if (s == null || s.isStorage() || gs == null || gs.getPlayerShip() == null) return;
+		List<Found> xs = new ArrayList<Found>();
+		List<CrewState> crew = homeplanet.parser.SaveHelper.getOwnCrew(gs.getPlayerShip());
+		for (CrewState c : crew) xs.add(found(c, "ship:" + s.id, ""));
+		Hold hold; // the hold's ids are certain: never given to anyone aboard
+		try { hold = v.hold(); } catch (IOException e) { hold = null; }
+		if (hold == null) return; // unreadable just now: none given, as before 7.25
+		for (CrewState c : hold.ownCrew()) { Found x = found(c, "hold", ""); x.id = c.getFhpId(); xs.add(x); }
+		List<Member> open = new ArrayList<Member>();
+		for (Member m : members(v)) if (m.status == Status.PRESENT || m.status == Status.MISSING) open.add(m);
+		Map<String, List<Integer>> tags = new LinkedHashMap<String, List<Integer>>();
+		tags.put("ship:" + s.id, CrewTags.ids(gs));
+		lineUp(xs, tags, aboard(v), open);
+		for (int i = 0; i < crew.size(); i++) if (xs.get(i).id >= 0) crew.get(i).setFhpId(xs.get(i).id);
+	}
+
 	/**
 	 * Which register entry this crew member is (a crew popup's "Crew Log..."), matched as a look matches them; the
 	 * living first. -1 if none.

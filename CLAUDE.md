@@ -152,7 +152,9 @@ For example:
   rest; `ShipStore.notes` reads one, `Vault.setNotes` writes one; since 6.10 it names her `career` and her `origin`, and her save carries her
   mark, `vault/ShipMark`: a save or folder the fleet can't prove is its own waits for the player's word, never taken in unasked), her save, her log, her `versions/` and her crew's files (`crew/`, one per crew member, 5.83; plain tags since 6.11);
   the Cargo Hold is `cargohold/` (`cargohold.xml` is what it holds, 5.84: no pretend ship), and in memory a `vault/Hold` (7.24: never a save;
-  `Vault.readHold` and `Transaction.put(Hold)`; only the Cargo Bay and Long Range Comm. screens show it as a ship, through `readCopy`, `Hold.asShip` and `Hold.of`); `expeditions/`, `infirmary/` and `captives/`
+  `Vault.readHold` and `Transaction.put(Hold)`; only the Cargo Bay and Long Range Comm. screens show it as a ship, through `readCopy`, `Hold.asShip` and `Hold.of`); crew aboard a ship are
+  known by the crew register's id through her save's own counters (7.25: `vault/CrewTags`, `fhp.crew.<n>`, kept on every write; the register
+  lines her crew up against her order, never on the counters' word alone); `expeditions/`, `infirmary/` and `captives/`
   have their own xml (5.85); the career's small files are xml, one per concern, the clock in `clock.xml` (5.86); everyone who left is in
   `memorials_and_records/` (ships and crew). The station's log is `logs/events.log` alone: since 5.93 nothing writes history.log,
   master.log, voyage.log or reputation.log (an older fleet keeps them, read only by the conversion). The words the station writes

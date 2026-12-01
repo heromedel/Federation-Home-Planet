@@ -397,6 +397,7 @@ public class CargoBayUI extends JPanel implements Scrollable {
 			Vault.Copy c = Vault.get().readCopy(currentShip); // the Cargo Bay's own copy: nothing sticks until Save
 			currentSave = c.save;
 			currentHash = c.hash;
+			homeplanet.vault.CrewRegister.identifyAboard(Vault.get(), currentShip, currentSave); // her crew keep who they are wherever they're moved (7.25)
 		} catch (Exception e) {
 			log.error("Could not read " + currentPath, e);
 			HomePlanet.showErrorDialog("Could not read " + currentPath + "\n\n" + e);
@@ -420,6 +421,7 @@ public class CargoBayUI extends JPanel implements Scrollable {
 				Vault.Copy c = Vault.get().readCopy(tradeShip);
 				tradeSave = c.save;
 				tradeHash = c.hash;
+				homeplanet.vault.CrewRegister.identifyAboard(Vault.get(), tradeShip, tradeSave); // none for the Cargo Hold: its crew know already
 			} catch (Exception e) {
 				log.error("Could not read " + tradePath, e);
 				HomePlanet.showErrorDialog("Could not read " + tradePath + "\n\n" + e);
