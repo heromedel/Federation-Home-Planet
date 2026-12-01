@@ -16,7 +16,7 @@ public class CrewT { public static void main(String[] a) throws Exception {
  Setup.forgetCrew(v); // as a fleet updating to 5.41: its logs already written, its register new
  v.takeStock();
  List<CrewRegister.Member> m = CrewRegister.members(v);
- int fleet = 0;
+ int fleet = v.hold().ownCrew().size(); // the hold has no save (7.24): its crew counted from the Hold
  for (Ship s : v.all()) { if (s.save() != null && s.save().getPlayerShip() != null) fleet += SaveHelper.getOwnCrew(s.save().getPlayerShip()).size(); }
  Setup.chk("R: a new register: everyone in the fleet has an id, all present", count(m, CrewRegister.Status.PRESENT) == fleet && CrewRegister.registerFileOf(v).isFile() && CrewRegister.fileOf(v, m.get(0).id) != null);
  CrewRegister.Member oldHand = find(m, "Old Hand", CrewRegister.Status.PRESENT);

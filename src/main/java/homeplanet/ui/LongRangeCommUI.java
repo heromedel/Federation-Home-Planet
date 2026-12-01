@@ -1367,7 +1367,8 @@ public class LongRangeCommUI extends JPanel implements Scrollable, Session.View 
 			try { source = v.storage(); } catch (IOException e) { log.warn("No Cargo Hold: {}", e.toString()); }
 		}
 		if (source != null) source.invalidate(); // the Cargo Bay or FTL may have changed it
-		sourceSave = source == null ? null : source.save();
+		homeplanet.vault.Hold hold = source == null ? null : source.hold(); // the screen lists the Cargo Hold as it does a ship
+		sourceSave = source == null ? null : hold != null ? hold.asShip() : source.save();
 	}
 
 	/** Everything the source has, as offer lines (supplies whole; items and crew one line each). */

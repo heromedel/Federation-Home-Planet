@@ -530,11 +530,10 @@ public class SystemsPanel {
 			billedShop = shopHold;
 			return 0;
 		}
-		homeplanet.vault.Vault.Copy c = v.readCopy(hold);
-		ShipState s = c.save.getPlayerShip();
-		if (s.getScrapAmt() < bill) throw new java.io.IOException("The Cargo Hold holds " + s.getScrapAmt() + " scrap; the refit work costs " + bill);
-		s.setScrapAmt(s.getScrapAmt() - bill);
-		tx.put(hold, c.save, c.hash);
+		homeplanet.vault.Vault.HoldCopy c = v.readHold();
+		if (c.hold.scrap < bill) throw new java.io.IOException("The Cargo Hold holds " + c.hold.scrap + " scrap; the refit work costs " + bill);
+		c.hold.scrap -= bill;
+		tx.put(c.hold, c.hash);
 		return 0;
 	}
 	/** What the ship paid toward the bill in her own save, for the Save to put back if it fails. */

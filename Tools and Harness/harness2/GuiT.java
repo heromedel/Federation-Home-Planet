@@ -678,8 +678,8 @@ public class GuiT {
    } catch (Exception e) { throw new RuntimeException(e); } } });
    int otherFuel = v.readCopy(other).save.getBeaconList().get(v.readCopy(other).save.getCurrentBeaconId()).getStore().getFuel();
    Setup.chk("Q: fuel for the Cargo Hold from another ship's store, FTL's ship picked: no question " + shown + ", her file untouched, the hold and that store saved",
-     Boolean.TRUE.equals(k[0]) && Boolean.TRUE.equals(k[1]) && !asked() && herHash.equals(SafeFiles.hash(v.fileOf(b))) && otherFuel == 2 && v.storage().save().getPlayerShip().getFuelAmt() >= 1);
-   int holdFuel = v.storage().save().getPlayerShip().getFuelAmt();
+     Boolean.TRUE.equals(k[0]) && Boolean.TRUE.equals(k[1]) && !asked() && herHash.equals(SafeFiles.hash(v.fileOf(b))) && otherFuel == 2 && v.hold().asShip().getPlayerShip().getFuelAmt() >= 1);
+   int holdFuel = v.hold().asShip().getPlayerShip().getFuelAmt();
    shown.clear(); optionsShown.clear(); presses.clear(); presses.addAll(Arrays.asList(0, 1)); // Nevermind, then Go ahead
    final Ship herShip = b;
    SwingUtilities.invokeAndWait(new Runnable() { public void run() { try {
@@ -696,7 +696,7 @@ public class GuiT {
    Setup.chk("Q: fuel for the hold from her own store, another ship picked: FTL is asked about " + shown + "; Nevermind saves nothing",
      Boolean.TRUE.equals(k[2]) && Boolean.FALSE.equals(k[3]) && Boolean.TRUE.equals(k[4]));
    Setup.chk("Q: and Go ahead saves it: her store one fuel short, the hold one more",
-     Boolean.TRUE.equals(k[5]) && herNow.getBeaconList().get(herNow.getCurrentBeaconId()).getStore().getFuel() == 2 && v.storage().save().getPlayerShip().getFuelAmt() == holdFuel + 1);
+     Boolean.TRUE.equals(k[5]) && herNow.getBeaconList().get(herNow.getCurrentBeaconId()).getStore().getFuel() == 2 && v.hold().asShip().getPlayerShip().getFuelAmt() == holdFuel + 1);
    System.clearProperty("homeplanet.ftlRunning");
    shown.clear(); optionsShown.clear(); presses.clear();
   }

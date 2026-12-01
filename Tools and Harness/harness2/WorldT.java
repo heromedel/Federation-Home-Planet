@@ -5,8 +5,8 @@ public class WorldT { public static void main(String[] a) throws Exception {
  Vault v = Vault.open(saves); v.takeStock();
  Setup.chk("fleet of " + Setup.WORLD.length, v.fleet().size() == Setup.WORLD.length);
  Setup.chk("the Kestrel is boarded", v.boarded() != null && v.boarded().name.equals("Test Kestrel") && v.continueFile().isFile());
- boolean allRead = true; for (Ship s : v.all()) if (s.save() == null) { allRead = false; System.out.println("   unreadable: " + s + " " + s.readError()); }
+ boolean allRead = true; for (Ship s : v.all()) if (s.save() == null && s.hold() == null) { allRead = false; System.out.println("   unreadable: " + s + " " + s.readError()); }
  Setup.chk("the Stealth is retrofitted", v.usingBlueprint("PLAYER_SHIP_STEALTH_HP").size() == 1);
- Setup.chk("every save parses, the storage hold too", allRead && v.storage().save() != null);
+ Setup.chk("every save parses, the storage hold too", allRead && v.hold() != null);
  Setup.done();
 }}

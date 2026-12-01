@@ -21,7 +21,7 @@ public class HoldT { public static void main(String[] a) throws Exception {
  File f = v.fileOf(v.storage());
  Setup.chk("A: the hold's file is its xml, in cargohold/, no save beside it", f.equals(new File(v.cargoHoldDir(), "cargohold.xml")) && Hold.isHold(f) && !new File(v.cargoHoldDir(), "cargohold.sav").exists());
  v.storage().invalidate();
- String after = picture(v.storage().save());
+ String after = picture(v.hold().asShip());
  Setup.chk("A: she reads back whole: supplies, weapons, drones, augments, cargo, every crew member to the byte", after.equals(before));
  if (!after.equals(before)) System.out.println("  before: " + before + "\n  after:  " + after);
  Setup.chk("A: and a fresh copy reads the same", picture(v.readCopy(v.storage()).save).equals(before));
@@ -30,7 +30,7 @@ public class HoldT { public static void main(String[] a) throws Exception {
  String edited = x.replace("<scrap>123</scrap>", "<scrap>500</scrap>").replaceFirst("pilot=\"17\"", "pilot=\"30\"");
  SafeFiles.write(f, edited.getBytes("UTF-8"));
  v.storage().invalidate();
- ShipState e = v.storage().save().getPlayerShip();
+ ShipState e = v.hold().asShip().getPlayerShip();
  Setup.chk("B: a hand edit is read: 500 scrap, her pilot skill 30, the rest as it was", e.getScrapAmt() == 500 && e.getCrewList().get(1).getPilotSkill() == 30 && e.getCrewList().get(1).getCombatKills() == 9 && e.getCrewList().size() == 4);
  // C: versions are kept as xml, and pruned like any ship's
  for (int i = 0; i < 3; i++) { Vault.Copy k = v.readCopy(v.storage()); k.save.getPlayerShip().setScrapAmt(600 + i); v.begin().put(v.storage(), k.save, k.hash).commit(); Thread.sleep(1100); }

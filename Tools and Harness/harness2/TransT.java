@@ -145,15 +145,15 @@ public class TransT { public static void main(String[] a) throws Exception {
   Setup.chk("T: a new achievement brings its reward, addressed by rank", tough != null && tough.hasReward() && tough.body.startsWith(Transmissions.rank() + ","));
   Vault v = Vault.get();
   Transmissions.claim(tough, -1);
-  Setup.chk("T: claimed: Rock Plating in Spacedock Storage", v.storage().save().getPlayerShip().getAugmentIdList().contains("ROCK_ARMOR"));
+  Setup.chk("T: claimed: Rock Plating in Spacedock Storage", v.hold().asShip().getPlayerShip().getAugmentIdList().contains("ROCK_ARMOR"));
   boolean again = false; try { Transmissions.claim(find("ach:ACH_TOUGH_SHIP"), -1); } catch (IOException e) { again = true; }
   Setup.chk("T: a reward is claimed once", again && find("ach:ACH_TOUGH_SHIP").claimed);
   Transmissions.claim(find("ach:ACH_NO_BUYING"), 1);
-  boolean drone = false; for (SavedGameParser.DroneState d : v.storage().save().getPlayerShip().getDroneList()) if ("SHIP_REPAIR".equals(d.getDroneId())) drone = true;
-  Setup.chk("T: a choice gives what was chosen", drone && !v.storage().save().getPlayerShip().getAugmentIdList().contains("REPAIR_ARM"));
-  int crew = v.storage().save().getPlayerShip().getCrewList().size();
+  boolean drone = false; for (SavedGameParser.DroneState d : v.hold().asShip().getPlayerShip().getDroneList()) if ("SHIP_REPAIR".equals(d.getDroneId())) drone = true;
+  Setup.chk("T: a choice gives what was chosen", drone && !v.hold().asShip().getPlayerShip().getAugmentIdList().contains("REPAIR_ARM"));
+  int crew = v.hold().asShip().getPlayerShip().getCrewList().size();
   Transmissions.claim(find("ach:ACH_MANTIS_SLAUGHTER"), -1);
-  Setup.chk("T: a crew volunteer joins Spacedock Storage", v.storage().save().getPlayerShip().getCrewList().size() == crew + 1);
+  Setup.chk("T: a crew volunteer joins Spacedock Storage", v.hold().asShip().getPlayerShip().getCrewList().size() == crew + 1);
   Transmissions.claim(find("ach:ACH_NO_UPGRADES"), -1);
   Setup.chk("T: a system goes to the stored systems", new String(SafeFiles.read(v.systemsFile()), "UTF-8").contains("cloaking 1"));
   // the crew-care achievements: a Clone Bay, or a Backup DNA Bank for a ship that has one already

@@ -75,11 +75,8 @@ public final class Ship {
 		return Vault.get().fileOf(this);
 	}
 
-	/** Her save, parsed (and kept until the file changes). Null if it can't be read; see {@link #readError()}. */
-	public SavedGameState save() {
-		if (isStorage()) { Hold h = hold(); return h == null ? null : h.asShip(); } // the hold as a pretend ship: for the screens that still need one
-		return (SavedGameState) parsed();
-	}
+	/** Her save, parsed (and kept until the file changes). Null if it can't be read (see {@link #readError()}), and for the Cargo Hold, which has no save: see {@link #hold()}. */
+	public SavedGameState save() { return isStorage() ? null : (SavedGameState) parsed(); }
 	/** The Cargo Hold, parsed (and kept until the file changes); null for a ship, or if it can't be read. */
 	public Hold hold() { return isStorage() ? (Hold) parsed() : null; }
 	private synchronized Object parsed() {
@@ -111,6 +108,8 @@ public final class Ship {
 	}
 	/** Why the save couldn't be read, or null. */
 	public String readError() { return readError; }
+	/** Reads her file now if it changed, for her name and DLC flag. */
+	void read() { parsed(); }
 	/** Forgets the parsed save (and any failure), so the next {@link #save()} reads the file again. */
 	public synchronized void invalidate() { parsed = null; readHash = null; failedHash = null; }
 	/** Takes a save (or the Cargo Hold) just written for her as the current one (no re-read needed). */

@@ -203,6 +203,7 @@ public class ExpT { public static void main(String[] a) throws Exception {
    if (s.save() == null || !v.fileOf(s).isFile()) continue;
    Vault.Copy c = v.readCopy(s); c.save.getPlayerShip().getCrewList().removeAll(SaveHelper.getOwnCrew(c.save.getPlayerShip())); v.begin().put(s, c.save, c.hash).commit();
   }
+  Vault.HoldCopy hc = v.readHold(); hc.hold.crew.removeAll(hc.hold.ownCrew()); v.begin().put(hc.hold, hc.hash).commit(); // the hold has no save (7.24)
   Reputation.spend(v, Reputation.total(v) + 3, "Test: down to -3");
   int before = Reputation.total(v);
   boolean refused = false; try { AwayCrew.hire(v, new Random(1)); } catch (IOException e) { refused = true; System.out.println("  refused: " + e.getMessage()); }

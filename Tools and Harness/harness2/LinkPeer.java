@@ -178,7 +178,7 @@ public class LinkPeer {
     return "accept=" + s.iAccepted() + " they=" + s.theyAccepted() + " mine=" + s.mine().size() + " theirs=" + s.theirs().size() + " exch=" + s.exchanging()
       + " why=" + (s.whyNotAccept() == null ? "-" : s.whyNotAccept().replace(' ', '_')) + " settled=" + settled + " talkonly=" + (s.noTrade != null);
    } });
-   if (c.equals("hold")) { Ship st = v.storage(); st.invalidate(); return holdText(st.save()); }
+   if (c.equals("hold")) { Ship st = v.storage(); st.invalidate(); return holdText(st.hold().asShip()); }
    if (c.equals("ship")) { Ship sh = shipNamed(w[1]); if (sh == null) return "none"; sh.invalidate(); return holdText(sh.save()); }
    if (c.equals("fleet")) { List<String> n = new ArrayList<String>(); for (Ship x : v.fleet()) n.add(x.name.replace(' ', '_')); Collections.sort(n); return String.join(",", n); }
    if (c.equals("records")) { List<String> n = new ArrayList<String>(); for (File f : listTrades()) { Exchange.Record r = Exchange.find(f.getName().substring(6, f.getName().length() - 4)); n.add(r == null ? "?" : r.state); } return n.isEmpty() ? "none" : String.join(",", n); }
@@ -201,7 +201,7 @@ public class LinkPeer {
    }
    if (c.equals("rename")) { Ship sh = shipNamed(w[1]); SavedGameState g = v.readCopy(sh).save; g.setPlayerShipName(w[2]); g.getPlayerShip().setShipName(w[2]); v.write(sh, g); return "OK"; }
    if (c.equals("show")) return edt(new java.util.concurrent.Callable<String>() { public String call() throws Exception { // what the hold has to offer, as the screen shows it
-    Session.Show sh = new Session.Show(); sh.hold = true; Ship st = v.storage(); st.invalidate(); ShipState s = st.save().getPlayerShip();
+    Session.Show sh = new Session.Show(); sh.hold = true; Ship st = v.storage(); st.invalidate(); ShipState s = st.hold().asShip().getPlayerShip();
     if (s.getFuelAmt() > 0) sh.lines.add(Line.supply(0, Line.Kind.FUEL, s.getFuelAmt()));
     if (s.getScrapAmt() > 0) sh.lines.add(Line.supply(0, Line.Kind.SCRAP, s.getScrapAmt()));
     for (WeaponState x : s.getWeaponList()) sh.lines.add(Line.item(0, Line.Kind.WEAPON, x.getWeaponId()));
@@ -285,7 +285,7 @@ public class LinkPeer {
    if (w.get(1).equals("ship")) src = shipNamed(w.get(2));
    if (src == null) return "no such ship";
    src.invalidate();
-   SavedGameState g = src.save();
+   SavedGameState g = src.isStorage() ? src.hold().asShip() : src.save(); // the hold has no save (7.24)
    Line l;
    String k = w.get(1);
    if (k.equals("weapon") || k.equals("raw")) l = Line.item(0, Line.Kind.WEAPON, w.get(2));

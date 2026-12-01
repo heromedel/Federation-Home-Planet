@@ -663,7 +663,7 @@ public final class Vault {
 			try { h = SafeFiles.hash(f); } catch (IOException e) { log.warn("Could not fingerprint {}", f); continue; }
 			if (h.equals(s.hash) && s.name != null && !s.name.isEmpty()) continue;
 			s.invalidate();
-			s.save(); // refreshes the name and the DLC flag when the file can be read
+			s.read(); // refreshes the name and the DLC flag when the file can be read
 			if (s.name == null || s.name.isEmpty()) s.name = s.state == Ship.State.STORAGE ? "Spacedock Storage" : "Unknown ship";
 			s.hash = h;
 			changed = true;
@@ -1345,7 +1345,8 @@ public final class Vault {
 	}
 	/**
 	 * Reads a fresh copy of her save (not the shared parsed one), fingerprinted, so a later write can tell whether FTL
-	 * changed the file in between (see {@link Transaction#put(Ship, SavedGameState, String)}).
+	 * changed the file in between (see {@link Transaction#put(Ship, SavedGameState, String)}). For the Cargo Hold, the
+	 * Hold shown as a ship: only for the Cargo Bay, which trades with it as with a ship (7.24); its jobs use {@link #readHold}.
 	 */
 	public Copy readCopy(Ship s) throws IOException {
 		File f = fileOf(s);

@@ -64,7 +64,8 @@ public final class CargoBaySave {
 				// the ships as their files have them: the vault's own parse (a fresh read could fail after a remodel changed her layout)
 				SavedGameState onDisk = current == null ? null : current.save();
 				if (onDisk != null) { nb = onDisk.getPlayerShipName(); cb = StationLog.inventory(onDisk); }
-				SavedGameState partnerDisk = partner != null ? partner.save() : null;
+				Hold hold = partner != null && partnerIsHold ? partner.hold() : null; // the Bay shows the Cargo Hold as a ship, so it is compared as one
+				SavedGameState partnerDisk = partner == null ? null : hold != null ? hold.asShip() : partner.save();
 				if (partnerDisk != null) { pnb = partnerDisk.getPlayerShipName(); pb = StationLog.inventory(partnerDisk); }
 			} catch (Exception e) {
 				log.warn("Could not read saves for the history log", e);

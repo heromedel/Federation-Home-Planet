@@ -319,7 +319,7 @@ public class CargoBayUI extends JPanel implements Scrollable {
 	}
 	/** No ship aboard, and the Cargo Hold readable: the Trade tab shows the hold alone, its goods to sell or junk. */
 	boolean holdOnly() {
-		return currentPath == null && homeSave != null && homeSave.save() != null;
+		return currentPath == null && homeSave != null && homeSave.hold() != null;
 	}
 
 	// ---- loading ----
@@ -338,12 +338,12 @@ public class CargoBayUI extends JPanel implements Scrollable {
 			homeSave = null;
 			HomePlanet.showErrorDialog("Could not open the Cargo Hold:\n" + e);
 		}
-		if (homeSave != null && homeSave.save() == null) {
+		if (homeSave != null && homeSave.hold() == null) {
 			HomePlanet.showErrorDialog("Could not read the Cargo Hold's file:\n" + homeSave.file() + "\n\n" + homeSave.readError());
 		}
 		String partnerId = tradeShip == null ? null : tradeShip.id;
 		shipSelect = new ArrayList<Ship>();
-		if (homeSave != null && homeSave.save() != null) shipSelect.add(homeSave);
+		if (homeSave != null && homeSave.hold() != null) shipSelect.add(homeSave);
 		if (currentShip != null) for (Ship s : tradeableShips()) if (s != currentShip && Vault.get().mayTrade(s)) shipSelect.add(s); // no ship aboard: the hold alone
 		// keep the same partner across a Reset or Save, if she's still there
 		partnerIndex = 0;

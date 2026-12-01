@@ -35,10 +35,10 @@ public class SpaceT { public static void main(String[] a) throws Exception {
  Ship w = v.adoptJunked(Commission.build("PLAYER_SHIP_HARD", "Old Hulk", net.blerf.ftl.constants.Difficulty.NORMAL, new Random(3)));
  v.takeStock();
  String wId = w.id; int wCrew = SaveHelper.getOwnCrew(w.save().getPlayerShip()).size(), wScrap = w.save().getPlayerShip().getScrapAmt();
- int crew0 = SaveHelper.getOwnCrew(v.storage().save().getPlayerShip()).size(), scrap0 = v.storageScrap(), stored0 = StoredSystems.read(v).size();
+ int crew0 = SaveHelper.getOwnCrew(v.hold().asShip().getPlayerShip()).size(), scrap0 = v.storageScrap(), stored0 = StoredSystems.read(v).size();
  SpaceDock.scrap(v, w, w.save(), Arrays.asList("shields 2"), Arrays.asList("+ Shields (level 2) (system)"), 5, 0);
  v.takeStock();
- int crew1 = SaveHelper.getOwnCrew(v.storage().save().getPlayerShip()).size();
+ int crew1 = SaveHelper.getOwnCrew(v.hold().asShip().getPlayerShip()).size();
  List<StoredSystems.Entry> st = StoredSystems.read(v);
  Setup.chk("S: scrapped: her crew (" + wCrew + ") and scrap in the Cargo Hold, less the stripping", crew1 == crew0 + wCrew && v.storageScrap() == scrap0 + wScrap - 5);
  Setup.chk("S: her stripped system stored", st.size() == stored0 + 1 && st.get(st.size() - 1).id.equals("shields") && st.get(st.size() - 1).level == 2);
@@ -55,11 +55,11 @@ public class SpaceT { public static void main(String[] a) throws Exception {
  SafeFiles.deleteTree(inWay);
  v = Vault.open(saves); v.takeStock(); x = v.byId(xId);
  Setup.chk("T: a sale that can't finish: the hold as it was, she's still in the Junkyard with her crew", stopped && x != null && v.storageScrap() == scrap0
-   && SaveHelper.getOwnCrew(v.storage().save().getPlayerShip()).size() == crew0 && SaveHelper.getOwnCrew(x.save().getPlayerShip()).size() == xCrew);
+   && SaveHelper.getOwnCrew(v.hold().asShip().getPlayerShip()).size() == crew0 && SaveHelper.getOwnCrew(x.save().getPlayerShip()).size() == xCrew);
  SpaceDock.sell(v, x, x.save(), 100, false);
  v.takeStock();
  String[] fate = ShipStore.fate(v.folderOfId(xId));
- Setup.chk("T: sold: her scrap, crew and the price in the Cargo Hold", SaveHelper.getOwnCrew(v.storage().save().getPlayerShip()).size() == crew0 + xCrew && v.storageScrap() == scrap0 + xScrap + 100);
+ Setup.chk("T: sold: her scrap, crew and the price in the Cargo Hold", SaveHelper.getOwnCrew(v.hold().asShip().getPlayerShip()).size() == crew0 + xCrew && v.storageScrap() == scrap0 + xScrap + 100);
  Setup.chk("T: she left the fleet, sold, logged", v.byId(xId) == null && fate != null && "SOLD".equals(fate[0]) && kinds(v).contains("SELL"));
  Setup.done();
 }

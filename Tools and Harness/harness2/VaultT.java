@@ -113,7 +113,7 @@ public class VaultT { public static void main(String[] a) throws Exception {
  // usingBlueprint
  List<Ship> users = v5.usingBlueprint("PLAYER_SHIP_STEALTH_HP");
  Setup.chk("usingBlueprint finds the Test Stealth", users.size() == 1 && users.get(0).name.equals("Test Stealth"));
- Setup.chk("storage holds untouched", v5.storage().save() != null);
+ Setup.chk("storage holds untouched", v5.hold() != null);
  // kept versions (5.61): a victory copy and a final battle's waiting copy are never pruned with her ordinary versions
  Ship kv = v5.docked().get(0);
  File kd = ShipStore.versions(v5.folderOf(kv)); kd.mkdirs();
