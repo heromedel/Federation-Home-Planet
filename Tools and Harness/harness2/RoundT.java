@@ -8,13 +8,12 @@ public class RoundT { public static void main(String[] a) throws Exception {
  for (File f : files) {
   try {
    byte[] orig = SafeFiles.read(f);
-   boolean hold = HoldXml.isHold(orig); // the Cargo Hold's xml (5.84): read and written as itself
-   SavedGameState g = hold ? HoldXml.read(orig) : new SavedGameParser().readSavedGame(f);
-   byte[] out = hold ? HoldXml.toBytes(g) : SaveHelper.toBytes(g);
+   boolean hold = Hold.isHold(orig); // the Cargo Hold's xml (5.84): read and written as itself (a Hold, 7.24)
+   byte[] out = hold ? Hold.read(orig).toBytes() : SaveHelper.toBytes(new SavedGameParser().readSavedGame(f));
    if (Arrays.equals(orig, out)) { same++; continue; }
    diff++;
    int k = 0; while (k < Math.min(orig.length, out.length) && orig[k] == out[k]) k++;
-   System.out.println("   DIFF " + f.getName() + ": " + orig.length + " -> " + out.length + " bytes, first difference at " + k + " (mystery bytes: " + g.getMysteryList().size() + ")");
+   System.out.println("   DIFF " + f.getName() + ": " + orig.length + " -> " + out.length + " bytes, first difference at " + k + "");
    // second pass: is the rewrite at least stable?
    SavedGameState g2 = new SavedGameParser().readSavedGame(new ByteArrayInputStream(out) == null ? f : f);
   } catch (Exception e) { bad++; System.out.println("   FAIL " + f.getName() + ": " + e); }

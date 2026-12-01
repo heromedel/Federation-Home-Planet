@@ -383,11 +383,11 @@ public class LinkPeer {
    if (k.equals("deliver")) { if (held == null) return "none"; try { Shipments.deliverTo(held, w[2]); return "OK"; } catch (IOException e) { return "FAILED " + e.getMessage(); } }
    if (k.equals("makefleet")) {
     File root = Vault.rootOf(v.saves, w[2]); root.mkdirs();
-    SafeFiles.write(Vault.holdFileIn(root), HoldXml.toBytes(SaveHelper.createStorageSave("Spacedock Storage", true))); // a 6.0 fleet's Cargo Hold
+    SafeFiles.write(Vault.holdFileIn(root), new Hold().toBytes()); // a 6.0 fleet's Cargo Hold
     return "OK";
    }
    if (k.equals("holdof")) {
-    SavedGameState gs = HoldXml.read(Vault.holdFileIn(Vault.rootOf(v.saves, w[2])));
+    SavedGameState gs = Hold.read(Vault.holdFileIn(Vault.rootOf(v.saves, w[2]))).asShip();
     return holdText(gs);
    }
    return "unknown";

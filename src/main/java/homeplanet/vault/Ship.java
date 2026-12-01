@@ -58,7 +58,7 @@ public final class Ship {
 	/** How she came into the fleet (6.10: "commissioned.6.10.20261008-174200"), kept in her record; empty until known. */
 	String origin = "";
 
-	private SavedGameState save;
+	private Object parsed;     // her save, read from her file; for the Cargo Hold, its Hold (7.24)
 	private String readError;
 	private String readHash;   // the file the parsed save came from
 	private String failedHash; // the file that couldn't be parsed (not tried again until it changes)
@@ -76,41 +76,49 @@ public final class Ship {
 	}
 
 	/** Her save, parsed (and kept until the file changes). Null if it can't be read; see {@link #readError()}. */
-	public synchronized SavedGameState save() {
+	public SavedGameState save() {
+		if (isStorage()) { Hold h = hold(); return h == null ? null : h.asShip(); } // the hold as a pretend ship: for the screens that still need one
+		return (SavedGameState) parsed();
+	}
+	/** The Cargo Hold, parsed (and kept until the file changes); null for a ship, or if it can't be read. */
+	public Hold hold() { return isStorage() ? (Hold) parsed() : null; }
+	private synchronized Object parsed() {
 		File f = file();
-		if (!f.isFile()) { save = null; readError = "no file"; readHash = null; return null; }
+		if (!f.isFile()) { parsed = null; readError = "no file"; readHash = null; return null; }
 		String h;
 		try { h = SafeFiles.hash(f); } catch (Exception e) { h = null; }
-		if (save != null && h != null && h.equals(readHash)) return save;
-		if (save == null && h != null && h.equals(failedHash)) return null;
-		save = null;
+		if (parsed != null && h != null && h.equals(readHash)) return parsed;
+		if (parsed == null && h != null && h.equals(failedHash)) return null;
+		parsed = null;
 		readError = null;
 		try {
-			save = isStorage() ? homeplanet.parser.HoldXml.read(f) : HomePlanet.savedGameParser.readSavedGame(f); // the Cargo Hold's is its xml (5.84)
+			parsed = isStorage() ? Hold.read(f) : HomePlanet.savedGameParser.readSavedGame(f); // the Cargo Hold's is its xml (5.84)
 			readHash = h;
 			failedHash = null;
-			if (save != null) {
-				name = save.getPlayerShipName();
-				dlc = save.isDLCEnabled();
-			}
+			named(parsed);
 		} catch (Exception e) {
 			// an IOException for an unknown format, a RuntimeException for a ship the game data doesn't have (mod missing)
 			log.warn("Could not read {}: {}", f, e.toString());
 			readError = e.toString();
 			failedHash = h;
 		}
-		return save;
+		return parsed;
+	}
+	/** Her name and DLC flag, from what was read or written. */
+	private void named(Object o) {
+		if (o instanceof Hold) { name = ((Hold) o).name; dlc = ((Hold) o).dlc; }
+		else if (o instanceof SavedGameState) { name = ((SavedGameState) o).getPlayerShipName(); dlc = ((SavedGameState) o).isDLCEnabled(); }
 	}
 	/** Why the save couldn't be read, or null. */
 	public String readError() { return readError; }
 	/** Forgets the parsed save (and any failure), so the next {@link #save()} reads the file again. */
-	public synchronized void invalidate() { save = null; readHash = null; failedHash = null; }
-	/** Takes a save just written for her as the current one (no re-read needed). */
-	synchronized void written(SavedGameState s, String hashNow) {
-		save = s;
+	public synchronized void invalidate() { parsed = null; readHash = null; failedHash = null; }
+	/** Takes a save (or the Cargo Hold) just written for her as the current one (no re-read needed). */
+	synchronized void written(Object s, String hashNow) {
+		parsed = isStorage() && s instanceof SavedGameState ? Hold.of((SavedGameState) s) : s;
 		readHash = hashNow;
 		hash = hashNow;
-		if (s != null) { name = s.getPlayerShipName(); dlc = s.isDLCEnabled(); }
+		named(parsed);
 	}
 
 	public boolean isStorage() { return state == State.STORAGE; }

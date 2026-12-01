@@ -440,21 +440,22 @@ public final class Exchange {
 	private static void settle(Record r, List<Line> into, String state) throws IOException {
 		if (!ESCROW.equals(r.state)) throw new IOException("This trade was already settled (" + r.state + ")");
 		Vault v = Vault.get();
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState s = c.save.getPlayerShip();
-		for (Line l : into) give(s, l);
+		Vault.HoldCopy c = v.readHold();
+		for (Line l : into) give(c.hold, l);
 		r.state = state;
-		v.begin().put(st, c.save, c.hash).put(r.file, bytes(r)).commit();
+		v.begin().put(c.hold, c.hash).put(r.file, bytes(r)).commit();
 	}
 	/** Puts one line into the Cargo Hold (in the copy). */
-	static void give(ShipState s, Line l) throws IOException {
-		if (l.kind.isSupply()) setSupply(s, l.kind, supply(s, l.kind) + l.amount);
-		else if (l.kind == Line.Kind.WEAPON || l.kind == Line.Kind.DRONE || l.kind == Line.Kind.AUGMENT) SaveHelper.addItem(s, l.id);
+	static void give(homeplanet.vault.Hold h, Line l) {
+		if (l.kind == Line.Kind.SCRAP) h.scrap += l.amount;
+		else if (l.kind == Line.Kind.FUEL) h.fuel += l.amount;
+		else if (l.kind == Line.Kind.MISSILES) h.missiles += l.amount;
+		else if (l.kind.isSupply()) h.droneParts += l.amount;
+		else if (l.kind == Line.Kind.WEAPON || l.kind == Line.Kind.DRONE || l.kind == Line.Kind.AUGMENT) h.addItem(l.id);
 		else if (l.kind == Line.Kind.CREW) {
 			CrewState c = new CrewState(l.crew);
 			c.setHealth(c.getRace().getMaxHealth()); // the trip home mends them
-			SaveHelper.takeIn(s, c, "The Cargo Hold has no room for " + c.getName());
+			h.takeIn(c);
 		}
 		// a ship isn't the hold's: she was received (or came back) on her own
 	}

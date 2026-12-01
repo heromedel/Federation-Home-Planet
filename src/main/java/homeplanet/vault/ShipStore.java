@@ -288,7 +288,7 @@ public final class ShipStore {
 	}
 	/** Keeps a copy of her save as a version, named by the stamp (UTC, so the order survives clock changes), a counter after it when two fall in a second. */
 	public static File keepVersion(File folder, byte[] save, String prefix) throws IOException {
-		File f = versionFile(folder, prefix, homeplanet.parser.HoldXml.isHold(save) ? ".xml" : ".sav");
+		File f = versionFile(folder, prefix, Hold.isHold(save) ? ".xml" : ".sav");
 		SafeFiles.write(f, save);
 		return f;
 	}

@@ -19,7 +19,7 @@ public class HoldT { public static void main(String[] a) throws Exception {
  String before = picture(gs);
  v.begin().put(v.storage(), gs, c.hash).commit();
  File f = v.fileOf(v.storage());
- Setup.chk("A: the hold's file is its xml, in cargohold/, no save beside it", f.equals(new File(v.cargoHoldDir(), "cargohold.xml")) && HoldXml.isHold(f) && !new File(v.cargoHoldDir(), "cargohold.sav").exists());
+ Setup.chk("A: the hold's file is its xml, in cargohold/, no save beside it", f.equals(new File(v.cargoHoldDir(), "cargohold.xml")) && Hold.isHold(f) && !new File(v.cargoHoldDir(), "cargohold.sav").exists());
  v.storage().invalidate();
  String after = picture(v.storage().save());
  Setup.chk("A: she reads back whole: supplies, weapons, drones, augments, cargo, every crew member to the byte", after.equals(before));
@@ -35,8 +35,8 @@ public class HoldT { public static void main(String[] a) throws Exception {
  // C: versions are kept as xml, and pruned like any ship's
  for (int i = 0; i < 3; i++) { Vault.Copy k = v.readCopy(v.storage()); k.save.getPlayerShip().setScrapAmt(600 + i); v.begin().put(v.storage(), k.save, k.hash).commit(); Thread.sleep(1100); }
  List<File> kept = v.history(v.storage());
- boolean allXml = !kept.isEmpty(); for (File k : kept) allXml &= k.getName().endsWith(".xml") && HoldXml.isHold(k);
- Setup.chk("C: its earlier versions kept as xml (" + kept.size() + "), the newest the one before the last change", allXml && HoldXml.read(kept.get(kept.size() - 1)).getPlayerShip().getScrapAmt() == 601);
+ boolean allXml = !kept.isEmpty(); for (File k : kept) allXml &= k.getName().endsWith(".xml") && Hold.isHold(k);
+ Setup.chk("C: its earlier versions kept as xml (" + kept.size() + "), the newest the one before the last change", allXml && Hold.read(kept.get(kept.size() - 1)).scrap == 601);
  // D (6.61): reading the hold (its lock held) while another thread deposits (the fleet's lock held, waiting for the hold's):
  // finding the hold's file must not want the fleet's lock, or the two wait on each other for good
  final Vault fv = v; final Ship hold = v.storage(); final boolean[] found = {false}; final Throwable[] err = {null};

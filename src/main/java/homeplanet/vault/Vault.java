@@ -245,13 +245,10 @@ public final class Vault {
 	public static final String HOLD_DIR = "cargohold", HOLD_FILE = "cargohold.xml", HOLD_STEM = "cargohold";
 	/** A fleet's Cargo Hold file (cargohold.xml), for a fleet not in use. */
 	public static File holdFileIn(File fleetRoot) { return new File(new File(fleetRoot, HOLD_DIR), HOLD_FILE); }
-	/** A hold file's bytes. */
-	public static byte[] holdBytes(File f, SavedGameState gs) throws IOException {
-		return homeplanet.parser.HoldXml.toBytes(gs);
-	}
-	/** Her save's bytes, as her file keeps them: the Cargo Hold's as its xml. */
-	private byte[] bytesOf(Ship s, SavedGameState state) throws IOException {
-		return s.state == Ship.State.STORAGE ? homeplanet.parser.HoldXml.toBytes(state) : SaveHelper.toBytes(state);
+	/** Her save's bytes, as her file keeps them; the Cargo Hold's (a Hold, or still a pretend ship from the screens that use one) as its xml. */
+	private byte[] bytesOf(Ship s, Object state) throws IOException {
+		if (s.state != Ship.State.STORAGE) return SaveHelper.toBytes((SavedGameState) state);
+		return (state instanceof Hold ? (Hold) state : Hold.of((SavedGameState) state)).toBytes();
 	}
 	/** The storage hold's id (and file stem). Before 4B there were two holds; the old AE one's stem is kept for its file name. */
 	public static final String STORAGE_ID = "storage";
@@ -312,12 +309,13 @@ public final class Vault {
 	public synchronized Ship storage() throws IOException {
 		Ship s = storageEntry();
 		if (!fileOf(s).isFile()) {
-			SavedGameState empty = SaveHelper.createStorageSave(s.name, true);
-			writeQuietly(s, empty);
+			writeQuietly(s, new Hold());
 			saveManifest();
 		}
 		return s;
 	}
+	/** The Cargo Hold as it is now, to look at (change it through {@link #readHold()} and a transaction); null if it can't be read. */
+	public Hold hold() throws IOException { return storage().hold(); }
 
 	// ---- a ship just set out: still at The Home Planet Station ----
 
@@ -402,8 +400,8 @@ public final class Vault {
 	/** The scrap in the storage hold (0 if it can't be read). */
 	public int storageScrap() {
 		try {
-			SavedGameState g = storage().save();
-			return g == null ? 0 : g.getPlayerShip().getScrapAmt();
+			Hold h = hold();
+			return h == null ? 0 : h.scrap;
 		} catch (IOException e) {
 			return 0;
 		}
@@ -414,13 +412,10 @@ public final class Vault {
 	 */
 	public synchronized byte[] payFromStorage(int scrap) throws IOException {
 		log.debug("Cargo Hold pays {} scrap", scrap);
-		Ship st = storage();
-		Copy c = readCopy(st);
-		int have = c.save.getPlayerShip().getScrapAmt();
-		if (have < scrap) throw new IOException("The Cargo Hold has " + have + " scrap; " + scrap + " is needed");
-		byte[] before = SafeFiles.read(fileOf(st));
-		c.save.getPlayerShip().setScrapAmt(have - scrap);
-		begin().put(st, c.save, c.hash).commit();
+		HoldCopy c = readHold();
+		byte[] before = SafeFiles.read(fileOf(storage()));
+		c.hold.pay(scrap);
+		begin().put(c.hold, c.hash).commit();
 		return before;
 	}
 
@@ -443,11 +438,12 @@ public final class Vault {
 	public synchronized void forfeitHold(final int saleValue, final int refund, Transaction tx) throws IOException {
 		Ship st = storage();
 		snapshot(st);
-		Copy was = readCopy(st);
-		SavedGameState fresh = SaveHelper.createStorageSave(st.name, true);
-		fresh.getPlayerShip().setScrapAmt(Math.max(0, refund));
-		fresh.getPlayerShip().getCrewList().addAll(was.save.getPlayerShip().getCrewList()); // the crew stay
-		tx.put(st, fresh, was.hash);
+		HoldCopy was = readHold();
+		Hold fresh = new Hold();
+		fresh.name = was.hold.name;
+		fresh.scrap = Math.max(0, refund);
+		fresh.crew.addAll(was.hold.crew); // the crew stay
+		tx.put(fresh, was.hash);
 		tx.delete(systemsFile());
 		tx.then(new Runnable() { public void run() {
 			StationLog.entry("PLEAD", "the Cargo Hold given for the new ship (worth " + saleValue + " scrap at sale)" + (refund > 0 ? "; " + refund + " scrap refunded to it" : ""), null,
@@ -1037,10 +1033,9 @@ public final class Vault {
 	/** Adds scrap to the storage hold (a stipend). */
 	public synchronized void depositToStorage(int scrap) throws IOException {
 		log.debug("Cargo Hold receives {} scrap", scrap);
-		Ship st = storage();
-		Copy c = readCopy(st);
-		c.save.getPlayerShip().setScrapAmt(c.save.getPlayerShip().getScrapAmt() + scrap);
-		begin().put(st, c.save, c.hash).commit();
+		HoldCopy c = readHold();
+		c.hold.scrap += scrap;
+		begin().put(c.hold, c.hash).commit();
 	}
 
 	// ---- is continue.sav still her? ----
@@ -1334,7 +1329,7 @@ public final class Vault {
 		keepBoarded(s);
 		saveManifest();
 	}
-	private void writeQuietly(Ship s, SavedGameState state) throws IOException {
+	private void writeQuietly(Ship s, Object state) throws IOException {
 		if (s.state != Ship.State.BOARDED && s.state != Ship.State.STORAGE) settleFolder(s);
 		File f = fileOf(s);
 		byte[] bytes = bytesOf(s, state);
@@ -1356,10 +1351,24 @@ public final class Vault {
 		File f = fileOf(s);
 		for (int tries = 0; tries < 3; tries++) {
 			String before = SafeFiles.hash(f);
-			SavedGameState g = s.state == Ship.State.STORAGE ? homeplanet.parser.HoldXml.read(f) : new net.blerf.ftl.parser.SavedGameParser().readSavedGame(f);
+			SavedGameState g = s.state == Ship.State.STORAGE ? Hold.read(f).asShip() : new net.blerf.ftl.parser.SavedGameParser().readSavedGame(f);
 			if (before.equals(SafeFiles.hash(f))) return new Copy(g, before); // else FTL wrote it mid-read: again
 		}
 		throw new IOException(f.getName() + " kept changing while The Home Planet Station read it. Is FTL running?");
+	}
+	/** A copy of the Cargo Hold to change and write back ({@link Transaction#put(Hold, String)}), with the fingerprint of its file. */
+	public static final class HoldCopy {
+		public final Hold hold;
+		public final String hash;
+		HoldCopy(Hold hold, String hash) { this.hold = hold; this.hash = hash; }
+	}
+	/** A fresh copy of the Cargo Hold (made if missing), fingerprinted, as {@link #readCopy} is for a ship. */
+	public HoldCopy readHold() throws IOException {
+		File f = fileOf(storage());
+		String before = SafeFiles.hash(f);
+		Hold h = Hold.read(f);
+		if (!before.equals(SafeFiles.hash(f))) throw new IOException("The Cargo Hold's file changed while The Home Planet Station read it. Try again.");
+		return new HoldCopy(h, before);
 	}
 
 	/** A save changed or vanished since it was read: nothing was written. */
@@ -1381,7 +1390,7 @@ public final class Vault {
 		/** The protection note's kind: what the action is, told at start-up if it was left unfinished. */
 		private final String kind;
 		Transaction(String kind) { this.kind = kind; }
-		private final Map<Ship, SavedGameState> pending = new LinkedHashMap<Ship, SavedGameState>();
+		private final Map<Ship, Object> pending = new LinkedHashMap<Ship, Object>(); // a ship's save, or the Cargo Hold's Hold
 		private final Map<Ship, String> expected = new LinkedHashMap<Ship, String>();
 		private final Map<File, byte[]> extra = new LinkedHashMap<File, byte[]>();
 		public Transaction put(Ship s, SavedGameState state) { twice(s, state); pending.put(s, state); return this; }
@@ -1392,9 +1401,17 @@ public final class Vault {
 			if (readHash != null) expected.put(s, readHash);
 			return this;
 		}
+		/** The Cargo Hold, written only if its file is still the one fingerprinted {@code readHash} (from {@link #readHold}). */
+		public Transaction put(Hold h, String readHash) throws IOException {
+			Ship st = storage();
+			twice(st, h);
+			pending.put(st, h);
+			if (readHash != null) expected.put(st, readHash);
+			return this;
+		}
 		/** One ship put twice with different contents: the second replaces the first, which is lost (5.61: a Cargo Bay purchase was). Said in the log. */
-		private void twice(Ship s, SavedGameState state) {
-			SavedGameState had = pending.get(s);
+		private void twice(Ship s, Object state) {
+			Object had = pending.get(s);
 			if (had != null && had != state) log.warn("One save holds two different versions of {}: the second replaces the first", s, new IllegalStateException("put twice"));
 		}
 		/** Another file that belongs with the change (a stored-systems list), written with the same care. */
@@ -1411,12 +1428,16 @@ public final class Vault {
 		/** Scrap from the Cargo Hold, in this note: the hold as this transaction already has it, else a fresh copy. Throws if it hasn't enough. */
 		public Transaction pay(int scrap) throws IOException {
 			if (scrap <= 0) return this;
-			Ship st = storage();
-			SavedGameState hold = pending.get(st);
-			if (hold == null) { Copy c = readCopy(st); hold = c.save; put(st, hold, c.hash); }
-			int have = hold.getPlayerShip().getScrapAmt();
-			if (have < scrap) throw new IOException("The Cargo Hold has " + have + " scrap; " + scrap + " is needed");
-			hold.getPlayerShip().setScrapAmt(have - scrap);
+			Object had = pending.get(storage());
+			if (had instanceof SavedGameState) { // a pretend ship from a screen that still uses one
+				net.blerf.ftl.parser.SavedGameParser.ShipState hs = ((SavedGameState) had).getPlayerShip();
+				if (hs.getScrapAmt() < scrap) throw new IOException("The Cargo Hold has " + hs.getScrapAmt() + " scrap; " + scrap + " is needed");
+				hs.setScrapAmt(hs.getScrapAmt() - scrap);
+				return this;
+			}
+			Hold h = (Hold) had;
+			if (h == null) { HoldCopy c = readHold(); h = c.hold; put(h, c.hash); }
+			h.pay(scrap);
 			return this;
 		}
 		/** A new ship into the fleet (docked, or in the Junkyard) with this note: her folder, save and record. In the fleet once it stands. */
@@ -1439,7 +1460,7 @@ public final class Vault {
 					if (!SafeFiles.hash(f).equals(e.getValue())) throw new StaleException(e.getKey(), false);
 				}
 				Map<File, byte[]> bytes = new LinkedHashMap<File, byte[]>();
-				for (Map.Entry<Ship, SavedGameState> e : pending.entrySet()) bytes.put(fileOf(e.getKey()), bytesOf(e.getKey(), e.getValue()));
+				for (Map.Entry<Ship, Object> e : pending.entrySet()) bytes.put(fileOf(e.getKey()), bytesOf(e.getKey(), e.getValue()));
 				bytes.putAll(extra);
 				// one journal note (5.71): every file's new bytes wait beside it, then each is replaced in one move; a failure puts the rest back
 				ActionProtection.Note note = ActionProtection.begin(Vault.this, kind);
@@ -1455,7 +1476,11 @@ public final class Vault {
 				File leftTo = leaving == null ? null : leaveSteps(note, leaving, leavingFate, null);
 				for (Ship s : pending.keySet()) { countBefore(s); snapshot(s); }
 				note.commit();
-				for (Map.Entry<Ship, SavedGameState> e : pending.entrySet()) { e.getKey().written(e.getValue(), SafeFiles.hash(fileOf(e.getKey()))); marked(e.getKey(), e.getValue()); keepBoarded(e.getKey()); }
+				for (Map.Entry<Ship, Object> e : pending.entrySet()) {
+					e.getKey().written(e.getValue(), SafeFiles.hash(fileOf(e.getKey())));
+					if (e.getValue() instanceof SavedGameState && !e.getKey().isStorage()) marked(e.getKey(), (SavedGameState) e.getValue()); // the hold has no voyage
+					keepBoarded(e.getKey());
+				}
 				for (Map.Entry<Ship, SavedGameState> e : arriving.entrySet()) { Ship s = e.getKey(); folders.put(s.id, folderOf(s)); s.written(e.getValue(), s.hash); ships.add(s); }
 				if (leaving != null) { left(leaving, leftTo); ships.remove(leaving); }
 				saveManifest();

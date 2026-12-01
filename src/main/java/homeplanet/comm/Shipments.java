@@ -156,12 +156,10 @@ public final class Shipments {
 	/** Goods into this fleet's Cargo Hold, and the parcel's new state, in one save. */
 	private static void intoHold(Parcel p, String state) throws IOException {
 		Vault v = Vault.get();
-		Ship st = v.storage();
-		Vault.Copy c = v.readCopy(st);
-		ShipState s = c.save.getPlayerShip();
-		for (Line l : p.lines) Exchange.give(s, l);
+		Vault.HoldCopy c = v.readHold();
+		for (Line l : p.lines) Exchange.give(c.hold, l);
 		p.state = state;
-		v.begin().put(st, c.save, c.hash).put(fileOf(p.id), bytes(p)).commit();
+		v.begin().put(c.hold, c.hash).put(fileOf(p.id), bytes(p)).commit();
 	}
 	/** Unpacks an outgoing parcel (packed, or waiting in the Outbox): its goods back in the Cargo Hold. */
 	public static void unpack(Parcel p) throws IOException {
@@ -285,12 +283,12 @@ public final class Shipments {
 		if (!otherFleets(p).contains(slot)) throw new IOException("The " + Vault.title(slot) + " fleet can't take it");
 		Vault v = Vault.get();
 		File hold = Vault.holdFileIn(Vault.rootOf(v.saves, slot));
-		SavedGameState gs;
-		try { gs = homeplanet.parser.HoldXml.read(hold); }
+		homeplanet.vault.Hold h;
+		try { h = homeplanet.vault.Hold.read(hold); }
 		catch (Exception e) { throw new IOException("The " + Vault.title(slot) + " fleet's Cargo Hold couldn't be read: " + e.getMessage()); }
-		for (Line l : p.lines) Exchange.give(gs.getPlayerShip(), l);
+		for (Line l : p.lines) Exchange.give(h, l);
 		p.state = ELSEWHERE;
-		v.begin().put(hold, Vault.holdBytes(hold, gs)).put(fileOf(p.id), bytes(p)).commit();
+		v.begin().put(hold, h.toBytes()).put(fileOf(p.id), bytes(p)).commit();
 		StationLog.entry("SHIPMENT ACCEPTED", p.words() + " from " + p.peerTitle + ": in the " + Vault.title(slot) + " fleet's Cargo Hold", null, parcelEvent("SHIPMENT_ACCEPTED", p).put("to", "hold").put("to_fleet", Vault.title(slot)));
 	}
 	/** Returns a held parcel: it waits in the Outbox, addressed back to its sender, and goes when their station is found. */
