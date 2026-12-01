@@ -23,6 +23,11 @@ import homeplanet.parser.SaveHelper;
  * Steam Cloud brought back is set aside instead of adopted as a second ship: whether it matches anything kept or not,
  * and for a ship that has left the fleet too. The count is kept in her record (section "mark"). FTL's state variables
  * hold whole numbers only, hence a count and a date rather than a time.
+ *
+ * Extra data can be stored in a save the same way (heromedel, 7.19): any name with a whole number, such as
+ * fhp.crew.<slot> = <the crew register's id>, or a part FTL's slots can't take kept as a name of its own. It is probably
+ * unnecessary for most uses: an id in the save, matched against the station's own xml for her (or the crew member's
+ * file), is usually enough, and the rest stays in that xml.
  */
 public final class ShipMark {
 	private ShipMark() {}
